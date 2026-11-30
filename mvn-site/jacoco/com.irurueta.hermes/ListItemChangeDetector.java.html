@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ListItemChangeDetector.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:hermes</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.hermes</a> &gt; <span class="el_source">ListItemChangeDetector.java</span></div><h1>ListItemChangeDetector.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2025 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.irurueta.hermes;
+
+import java.util.List;
+import java.util.function.Function;
+
+/**
+ * Class to detect changes between two lists of items.
+ * Notice that returned changes in this class indicate the positions of the items with respect to the old or the new
+ * list (regardless of the order in which the change is applied).
+ *
+ * @param &lt;T&gt; type of items.
+ */
+public class ListItemChangeDetector&lt;T&gt; extends AbstractListItemChangeDetector&lt;T&gt; {
+
+    /**
+     * Comparator to determine whether two items are equal (e.g., by their id).
+     */
+    private final ItemComparator&lt;T&gt; itemComparator;
+
+    /**
+     * Comparator to determine whether the content of two items is equal.
+     */
+    private final ItemContentComparator&lt;T&gt; itemContentComparator;
+
+    /**
+     * Matcher used by the optimized engine to resolve item identities.
+     */
+    private final ItemMatcher&lt;T&gt; matcher;
+
+    /**
+     * Constructor.
+     * Identities are resolved by comparing items using the given comparator.
+     *
+     * @param itemComparator comparator to determine whether two items are equal.
+     * @param itemContentComparator comparator to determine whether the content of two items is equal.
+     * @throws IllegalArgumentException if any of the parameters is null.
+     */
+    public ListItemChangeDetector(final ItemComparator&lt;T&gt; itemComparator,
+<span class="fc" id="L55">                                  final ItemContentComparator&lt;T&gt; itemContentComparator) {</span>
+<span class="fc" id="L56">        this.itemComparator = Arguments.require(itemComparator);</span>
+<span class="fc" id="L57">        this.itemContentComparator = Arguments.require(itemContentComparator);</span>
+<span class="fc" id="L58">        this.matcher = new PredicateItemMatcher&lt;&gt;(itemComparator);</span>
+<span class="fc" id="L59">    }</span>
+
+    /**
+     * Constructor.
+     * Identities are resolved in linear time by hashing the key that the given function extracts from each item.
+     * Key equality must be consistent with the given item comparator, and the function must not change the
+     * key of an item between calls. Null keys are valid and equal to other null keys.
+     *
+     * @param itemComparator comparator to determine whether two items are equal (used by subclasses overriding
+     *                       the hooks, and by the fallback engine).
+     * @param itemContentComparator comparator to determine whether the content of two items is equal.
+     * @param identityKey function extracting the identity key of an item.
+     * @throws IllegalArgumentException if any of the parameters is null.
+     */
+    public ListItemChangeDetector(final ItemComparator&lt;T&gt; itemComparator,
+                                  final ItemContentComparator&lt;T&gt; itemContentComparator,
+<span class="fc" id="L75">                                  final Function&lt;? super T, ?&gt; identityKey) {</span>
+<span class="fc" id="L76">        this.itemComparator = Arguments.require(itemComparator);</span>
+<span class="fc" id="L77">        this.itemContentComparator = Arguments.require(itemContentComparator);</span>
+<span class="fc" id="L78">        this.matcher = new KeyItemMatcher&lt;&gt;(identityKey);</span>
+<span class="fc" id="L79">    }</span>
+
+    /**
+     * Determines whether the content of an item has changed.
+     *
+     * @param newItem new item.
+     * @param oldItem old item.
+     * @return true if the content of the item has changed, false otherwise.
+     */
+    @Override
+    protected boolean hasContentChanged(final T newItem, final T oldItem) {
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        return !itemContentComparator.equalContent(newItem, oldItem);</span>
+    }
+
+    /**
+     * Determines whether an item is not contained in a list.
+     *
+     * @param items list of items.
+     * @param item item to be checked.
+     * @return true if the item is not contained in the list, false otherwise.
+     */
+    @Override
+    protected boolean notContains(final List&lt;T&gt; items, final T item) {
+<span class="pc bpc" id="L102" title="1 of 2 branches missed.">        for (final var other : items) {</span>
+<span class="nc bnc" id="L103" title="All 2 branches missed.">            if (itemComparator.equals(other, item)) {</span>
+<span class="nc" id="L104">                return false;</span>
+            }
+<span class="nc" id="L106">        }</span>
+<span class="nc" id="L107">        return true;</span>
+    }
+
+    /**
+     * Determines the index of an item in a list.
+     *
+     * @param items list of items.
+     * @param item item to be checked.
+     * @return index of the item in the list, or -1 if the item is not contained in the list.
+     */
+    @Override
+    protected int indexOf(final List&lt;T&gt; items, final T item) {
+<span class="nc bnc" id="L119" title="All 2 branches missed.">        for (var index = 0; index &lt; items.size(); index++) {</span>
+<span class="nc bnc" id="L120" title="All 2 branches missed.">            if (itemComparator.equals(item, items.get(index))) {</span>
+<span class="nc" id="L121">                return index;</span>
+            }
+        }
+<span class="nc" id="L124">        return -1;</span>
+    }
+
+    /**
+     * Creates the engine that detects changes. The optimized engine is used unless a subclass overrides
+     * {@code notContains} or {@code indexOf}, in which case the engine driven by those hooks is kept.
+     *
+     * @return engine used to detect changes.
+     */
+    @Override
+    ListChangeEngine&lt;T&gt; createEngine() {
+<span class="fc bfc" id="L135" title="All 2 branches covered.">        if (HookOverrides.overridesIdentityHooks(getClass(), ListItemChangeDetector.class)) {</span>
+<span class="fc" id="L136">            return super.createEngine();</span>
+        }
+<span class="fc" id="L138">        return new MatchingListEngine&lt;&gt;(matcher, this::hasContentChanged);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

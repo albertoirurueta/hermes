@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AbstractSequentialListItemChangeDetector.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:hermes</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.hermes</a> &gt; <span class="el_source">AbstractSequentialListItemChangeDetector.java</span></div><h1>AbstractSequentialListItemChangeDetector.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2025 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.irurueta.hermes;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Abstract class to detect changes between two lists of items.
+ * Notice that returned changes in this class indicate the positions of the items when each change is applied
+ * sequentially to the old list.
+ *
+ * @param &lt;T&gt; type of items.
+ */
+<span class="fc" id="L29">public abstract class AbstractSequentialListItemChangeDetector&lt;T&gt; {</span>
+
+    /**
+     * Detects changes between two lists of items.
+     *
+     * @param newItems new items.
+     * @param oldItems old items.
+     * @return a list of found changes.
+     * @throws IllegalArgumentException if any of the provided lists is null.
+     */
+    public List&lt;ListItemChange&gt; detectChanges(final List&lt;T&gt; newItems, final List&lt;T&gt; oldItems) {
+<span class="fc bfc" id="L40" title="All 4 branches covered.">        if (oldItems == null || newItems == null) {</span>
+<span class="fc" id="L41">            throw new IllegalArgumentException();</span>
+        }
+
+<span class="fc" id="L44">        final var newCopy = new ArrayList&lt;&gt;(newItems);</span>
+<span class="fc" id="L45">        final var oldCopy = new ArrayList&lt;&gt;(oldItems);</span>
+
+<span class="fc" id="L47">        return createEngine().detect(newCopy, oldCopy);</span>
+    }
+
+    /**
+     * Determines whether the content of an item has changed.
+     *
+     * @param newItem new item.
+     * @param oldItem old item.
+     * @return true if the content of the item has changed, false otherwise.
+     */
+    protected abstract boolean hasContentChanged(T newItem, T oldItem);
+
+    /**
+     * Determines whether an item is not contained in a list.
+     *
+     * @param items list of items.
+     * @param item item to be checked.
+     * @return true if the item is not contained in the list, false otherwise.
+     */
+    protected abstract boolean notContains(List&lt;T&gt; items, T item);
+
+    /**
+     * Determines the index of an item in a list.
+     *
+     * @param items list of items.
+     * @param item item to be checked.
+     * @return index of the item in the list, or -1 if the item is not contained in the list.
+     */
+    protected abstract int indexOf(List&lt;T&gt; items, T item);
+
+    /**
+     * Creates the engine that detects changes. By default, the engine is driven by the protected hooks of this
+     * detector, which preserves the behaviour of subclasses overriding them. Built-in detectors override this method
+     * to return a faster engine. This method is not visible to subclasses outside of this package.
+     *
+     * @return engine used to detect changes.
+     */
+    ListChangeEngine&lt;T&gt; createEngine() {
+<span class="fc" id="L85">        return new HookDrivenSequentialListEngine&lt;&gt;(this::hasContentChanged, this::notContains, this::indexOf);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>
