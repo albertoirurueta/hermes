@@ -68,3 +68,4 @@ Use these classes from `com.irurueta.hermes`:
 
 Start with xref:getting-started.adoc[] if you want a dependency snippet and first example.
 Use xref:detectors.adoc[] to choose the detector that fits your collection type.
+Read xref:algorithms.adoc[] to learn how matching works internally and how to get near-linear performance with an identity key extractor.

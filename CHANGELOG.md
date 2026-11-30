@@ -7,6 +7,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-11-30
+
+### Added
+
+- Constructors on all six detectors that accept an identity key extractor (`Function<? super T, ?>`) and enable
+  hash-based O(n + m) matching. The key must be consistent with the identity comparator.
+- Antora page "Algorithms and Performance" and JMH benchmarks (non-default `benchmarks` Maven profile, not shipped).
+
+### Changed
+
+- Internal algorithms rewritten for performance: single-pass identity matching, no positional array shifting, and an
+  order-statistic tree for sequential move replay (O(N log N)). Returned changes, order and positions are unchanged.
+- Comparator-based detectors perform fewer identity comparisons but remain O(n * m) on large unchanged input.
+  Sequential detection with duplicate identities falls back to the original algorithm and can perform more
+  comparisons than before.
+- Checkstyle, PMD and SpotBugs findings cleared with no behavior change. Command-line `mvn checkstyle:check` and
+  `spotbugs:check` now use the project rules (`checkstyle.xml`, `spotbugs-exclude.xml`) like the site reports.
+
 ## [1.3.1] - 2026-11-12
 
 ### Changed
@@ -52,7 +70,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `ComparableItem` interface for item types that implement identity and content equality themselves, as an
   alternative to supplying custom `ItemComparator`/`ItemContentComparator` instances.
 
-[Unreleased]: https://github.com/albertoirurueta/hermes/compare/1.3.1...HEAD
+[Unreleased]: https://github.com/albertoirurueta/hermes/compare/1.4.0...HEAD
+[1.4.0]: https://github.com/albertoirurueta/hermes/compare/1.3.1...1.4.0
 [1.3.1]: https://github.com/albertoirurueta/hermes/compare/1.3.0...1.3.1
 [1.3.0]: https://github.com/albertoirurueta/hermes/compare/1.2.0...1.3.0
 [1.2.0]: https://github.com/albertoirurueta/hermes/compare/1.1.0...1.2.0

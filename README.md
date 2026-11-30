@@ -29,8 +29,8 @@ The name reflects the library's purpose: carrying precise information about what
 | --- |------------------------------------------------------------------|
 | Language | Java 21                                                          |
 | Build tool | Maven                                                            |
-| Current development version | `1.4.0-SNAPSHOT`                                                 |
-| Latest release shown here | `1.3.1`                                                          |
+| Current development version | `1.5.0-SNAPSHOT`                                                 |
+| Latest release shown here | `1.4.0`                                                          |
 | License | Apache License 2.0                                               |
 | CI | GitHub Actions for release and `develop` branch builds           |
 | Quality | SonarCloud, JaCoCo, Surefire, Javadoc, Checkstyle, SpotBugs, PMD |
@@ -50,7 +50,7 @@ Latest release:
 <dependency>
     <groupId>com.irurueta</groupId>
     <artifactId>hermes</artifactId>
-    <version>1.3.1</version>
+    <version>1.4.0</version>
     <scope>compile</scope>
 </dependency>
 ```
@@ -61,7 +61,7 @@ Latest snapshot:
 <dependency>
     <groupId>com.irurueta</groupId>
     <artifactId>hermes</artifactId>
-    <version>1.4.0-SNAPSHOT</version>
+    <version>1.5.0-SNAPSHOT</version>
     <scope>compile</scope>
 </dependency>
 ```
@@ -98,6 +98,15 @@ Pick a detector based on whether order matters, whether your item implements `Co
 | Lists with `ComparableItem` items and snapshot positions | `ComparableListItemChangeDetector` |
 | Lists with custom comparators and sequential edit positions | `SequentialListItemChangeDetector` |
 | Lists with `ComparableItem` items and sequential edit positions | `ComparableSequentialListItemChangeDetector` |
+
+## Performance
+
+Comparator-based detectors are quadratic on large inputs, although with fewer identity comparisons than before. For
+large collections pass an identity key extractor as an extra constructor argument, for example
+`new ListItemChangeDetector<Item>(identityComparator, contentComparator, Item::id)` or
+`new ComparableListItemChangeDetector<Item>(Item::id)`. Matching then becomes near-linear (hash based), and sequential
+move detection is O(N log N). The key must be equal exactly when the items are identical. See the Algorithms and
+Performance documentation page for details and limitations.
 
 ## Quick Example
 

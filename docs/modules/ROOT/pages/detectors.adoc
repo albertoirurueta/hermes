@@ -187,6 +187,30 @@ flowchart LR
     seqMove --> result["Working list becomes B, A"]
 ----
 
+== Identity Key Extractor
+
+Every detector has an additional constructor that accepts an identity key extractor, a `Function<? super T, ?>` such as `Product::id`.
+Hermes computes each item's key once and matches items through hash maps, so detection is near-linear in the number of items instead of quadratic.
+
+* Custom-comparator detectors take `(identityComparator, contentComparator, identityKey)`.
+* `Comparable*` detectors take `(identityKey)`; their `equalContent` still decides updates.
+
+The key must be consistent with identity: two items are identical exactly when their keys are equal (compared with `Objects.equals`).
+When you pass a key, the identity comparator (or `equals`) is not consulted, so an inconsistent key changes the result.
+The only exception is a subclass that overrides `notContains` or `indexOf`: it keeps the original hook-driven algorithm and ignores the key.
+
+NOTE: With sequential detectors, linear scaling requires unique identities among the old items that are still present in the new list. If two of them share a key, that run falls back to the original quadratic algorithm (comparing keys) so that the result stays identical.
+A null key is valid and equal to other null keys.
+See xref:algorithms.adoc[] for the algorithms, complexity, and thresholds.
+
+[source,java]
+----
+var detector = new CollectionItemChangeDetector<Product>(
+        (left, right) -> left.id().equals(right.id()),
+        (left, right) -> left.name().equals(right.name()),
+        Product::id);
+----
+
 == Change Ordering
 
 Detectors build changes in this order:

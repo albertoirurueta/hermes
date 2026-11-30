@@ -1,0 +1,176 @@
+/*
+ * Copyright (C) 2025 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.irurueta.hermes;
+
+import com.irurueta.hermes.DetectorScenarios.ComparableScenarioItem;
+import com.irurueta.hermes.RandomListScenarios.CountingComparator;
+import com.irurueta.hermes.RandomListScenarios.Item;
+import com.irurueta.hermes.RandomListScenarios.Config;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Objects;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Differential tests of the Collection detectors (all constructor variants) against the 1.4.0 reference oracle.
+ */
+class CollectionDetectorDifferentialTest {
+
+    private static final ItemComparator<Item> BY_ID = (a, b) -> a.id() == b.id();
+
+    private static final ItemContentComparator<Item> BY_CONTENT = (a, b) -> Objects.equals(a.content(), b.content());
+
+    private static final ItemComparator<ComparableScenarioItem> COMPARABLE_BY_ID = (a, b) -> a.id() == b.id();
+
+    private static final ItemContentComparator<ComparableScenarioItem> COMPARABLE_BY_CONTENT =
+            ComparableScenarioItem::equalContent;
+
+    @Test
+    void constructors_whenNullArguments_throwIllegalArgumentException() {
+        assertThrows(IllegalArgumentException.class, () -> new CollectionItemChangeDetector<Item>(null, BY_CONTENT, Item::id));
+        assertThrows(IllegalArgumentException.class, () -> new CollectionItemChangeDetector<Item>(BY_ID, null, Item::id));
+        assertThrows(IllegalArgumentException.class, () -> new CollectionItemChangeDetector<Item>(BY_ID, BY_CONTENT, null));
+        assertThrows(IllegalArgumentException.class, () -> new ComparableCollectionItemChangeDetector<ComparableScenarioItem>(null));
+    }
+
+    @Test
+    void detectChanges_whenCustomComparators_matchesReference() {
+        final var reference = new ReferenceCollectionItemChangeDetector<>(BY_ID, BY_CONTENT);
+        final var predicate = new CollectionItemChangeDetector<>(BY_ID, BY_CONTENT);
+        final var keyed = new CollectionItemChangeDetector<>(BY_ID, BY_CONTENT, Item::id);
+
+        for (final var scenario : DetectorScenarios.scenarios(true)) {
+            final var expected = reference.detectChanges(scenario.newItems(), scenario.oldItems());
+
+            ChangeAssertions.assertCollectionChangesEqual(expected, predicate.detectChanges(scenario.newItems(), scenario.oldItems()));
+            ChangeAssertions.assertCollectionChangesEqual(expected, keyed.detectChanges(scenario.newItems(), scenario.oldItems()));
+        }
+    }
+
+    @Test
+    void detectChanges_whenComparableItems_matchesReference() {
+        final var reference = new ReferenceCollectionItemChangeDetector<>(COMPARABLE_BY_ID, COMPARABLE_BY_CONTENT);
+        final var predicate = new ComparableCollectionItemChangeDetector<ComparableScenarioItem>();
+        final var keyed = new ComparableCollectionItemChangeDetector<>(ComparableScenarioItem::id);
+
+        for (final var scenario : DetectorScenarios.scenarios(true)) {
+            final var newItems = DetectorScenarios.toComparable(scenario.newItems());
+            final var oldItems = DetectorScenarios.toComparable(scenario.oldItems());
+            final var expected = reference.detectChanges(newItems, oldItems);
+
+            ChangeAssertions.assertCollectionChangesEqual(expected, predicate.detectChanges(newItems, oldItems));
+            ChangeAssertions.assertCollectionChangesEqual(expected, keyed.detectChanges(newItems, oldItems));
+        }
+    }
+
+    @Test
+    void detectChanges_whenInputIsNotAList_matchesReference() {
+        final var scenario = RandomListScenarios.generate(7L, Config.withoutDuplicates(30, 0.2, 0.2, 0.3, 0.3));
+        final var newItems = new java.util.LinkedList<>(scenario.newItems());
+        final var oldItems = new java.util.LinkedHashSet<>(scenario.oldItems());
+        final var expected = new ReferenceCollectionItemChangeDetector<>(BY_ID, BY_CONTENT).detectChanges(newItems, new java.util.ArrayList<>(oldItems));
+
+        ChangeAssertions.assertCollectionChangesEqual(expected, new CollectionItemChangeDetector<>(BY_ID, BY_CONTENT, Item::id)
+                .detectChanges(newItems, new java.util.ArrayList<>(oldItems)));
+    }
+
+    @Test
+    void detectChanges_whenPlainSubclasses_useHookDrivenEngineAndMatchReference() {
+        final var reference = new ReferenceCollectionItemChangeDetector<>(BY_ID, BY_CONTENT);
+        final var custom = new CollectionItemChangeDetector<Item>(BY_ID, BY_CONTENT) { };
+        final var comparableReference = new ReferenceCollectionItemChangeDetector<>(COMPARABLE_BY_ID, COMPARABLE_BY_CONTENT);
+        final var comparable = new ComparableCollectionItemChangeDetector<ComparableScenarioItem>() { };
+
+        for (final var scenario : DetectorScenarios.scenarios(true)) {
+            if (scenario.oldItems().size() > 70) {
+                continue;
+            }
+            ChangeAssertions.assertCollectionChangesEqual(reference.detectChanges(scenario.newItems(), scenario.oldItems()),
+                    custom.detectChanges(scenario.newItems(), scenario.oldItems()));
+
+            final var newItems = DetectorScenarios.toComparable(scenario.newItems());
+            final var oldItems = DetectorScenarios.toComparable(scenario.oldItems());
+            ChangeAssertions.assertCollectionChangesEqual(comparableReference.detectChanges(newItems, oldItems),
+                    comparable.detectChanges(newItems, oldItems));
+        }
+    }
+
+    @Test
+    void detectChanges_whenSubclassOverridesHook_usesOverriddenHook() {
+        final var calls = new int[1];
+        final var detector = new CollectionItemChangeDetector<Item>(BY_ID, BY_CONTENT, Item::id) {
+            @Override
+            protected boolean hasContentChanged(final Item newItem, final Item oldItem) {
+                calls[0]++;
+                return true;
+            }
+        };
+        final var items = List.of(new Item(1, "a"), new Item(2, "b"));
+
+        final var changes = detector.detectChanges(items, items);
+
+        assertEquals(2, changes.size());
+        assertEquals(2, calls[0]);
+    }
+
+    @Test
+    void detectChanges_whenUnchangedLists_neverUsesMoreIdentityComparisonsThanReference() {
+        final var scenario = RandomListScenarios.generate(1L, Config.withoutDuplicates(100, 0.0, 0.0, 0.0, 0.0));
+
+        final var counts = countComparisons(scenario);
+
+        assertTrue(counts[1] <= counts[0], "optimized " + counts[1] + " reference " + counts[0]);
+    }
+
+    @Test
+    void detectChanges_whenShuffledOrMostlyChanged_usesFewerIdentityComparisonsThanReference() {
+        final var shuffled = RandomListScenarios.generate(1L, Config.withoutDuplicates(100, 0.0, 0.0, 1.0, 0.1));
+        final var changed = RandomListScenarios.generate(1L, Config.withoutDuplicates(100, 0.6, 0.6, 0.3, 0.5));
+        final var duplicates = RandomListScenarios.generate(1L,
+                Config.withoutDuplicates(100, 0.1, 0.1, 0.1, 0.1).withDuplicates(0.2, 0.2));
+
+        for (final var scenario : List.of(shuffled, changed, duplicates)) {
+            final var counts = countComparisons(scenario);
+
+            assertTrue(counts[1] < counts[0], "optimized " + counts[1] + " reference " + counts[0]);
+        }
+    }
+
+    @Test
+    void detectChanges_whenKeyExtractor_doesNotUseIdentityComparator() {
+        final var scenario = RandomListScenarios.generate(1L, Config.withoutDuplicates(100, 0.1, 0.1, 0.3, 0.1));
+        final var comparator = new CountingComparator();
+
+        new CollectionItemChangeDetector<>(comparator, comparator, Item::id).detectChanges(scenario.newItems(), scenario.oldItems());
+
+        assertEquals(0L, comparator.getIdentityComparisons());
+    }
+
+    private static long[] countComparisons(final RandomListScenarios.Scenario scenario) {
+        final var referenceComparator = new CountingComparator();
+        final var optimizedComparator = new CountingComparator();
+        new ReferenceCollectionItemChangeDetector<>(referenceComparator, referenceComparator)
+                .detectChanges(scenario.newItems(), scenario.oldItems());
+        new CollectionItemChangeDetector<>(optimizedComparator, optimizedComparator)
+                .detectChanges(scenario.newItems(), scenario.oldItems());
+        return new long[]{referenceComparator.getIdentityComparisons(), optimizedComparator.getIdentityComparisons()};
+    }
+}

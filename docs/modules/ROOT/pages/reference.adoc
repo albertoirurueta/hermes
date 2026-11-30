@@ -3,6 +3,7 @@
 :keywords: Hermes reference, Javadoc, JaCoCo, Surefire report, SonarCloud, Maven site, GitHub repository
 
 These reports are generated during the Maven build and site lifecycle.
+For how the detectors work internally and their complexity, see xref:algorithms.adoc[].
 
 == Generated Reports
 
