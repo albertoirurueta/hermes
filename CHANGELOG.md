@@ -7,6 +7,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Constructors on all six detectors that accept an identity key extractor (`Function<? super T, ?>`) and enable
+  hash-based O(n + m) matching. The key must be consistent with the identity comparator.
+- Antora page "Algorithms and Performance" and JMH benchmarks (non-default `benchmarks` Maven profile, not shipped).
+
+### Changed
+
+- Internal algorithms rewritten for performance: single-pass identity matching, no positional array shifting, and an
+  order-statistic tree for sequential move replay (O(N log N)). Returned changes, order and positions are unchanged.
+- Comparator-based detectors perform fewer identity comparisons but remain O(n * m) on large unchanged input.
+  Sequential detection with duplicate identities falls back to the original algorithm and can perform more
+  comparisons than before.
+
 ## [1.3.1] - 2026-11-12
 
 ### Changed

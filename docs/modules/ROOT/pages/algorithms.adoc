@@ -1,0 +1,248 @@
+= Algorithms and Performance
+:description: How Hermes detectors match items, derive removed, inserted, moved, and updated changes, replay sequential moves with an order-statistic tree, and which constructor to choose for performance.
+:keywords: Hermes algorithms, identity matching, key extractor, hash matching, treap, sequential moves, complexity, performance, duplicate identities
+
+NOTE: This documentation was generated with the assistance of AI. Please report any inaccuracies.
+
+All six detectors return exactly the same changes, in the same order, as earlier Hermes versions.
+Only the internal algorithms changed, and one additive constructor per detector lets you opt in to near-linear matching.
+This page explains every algorithm, its cost, and its limits.
+
+"Identical" here means identical returned changes (type, referenced items, positions, order) when the comparators have no side effects and identity is a symmetric equivalence relation.
+The number and argument order of identity comparator calls may differ from earlier versions.
+
+== Pipeline
+
+Every detector copies both inputs defensively, then hands them to an internal engine.
+The engine matches items by identity once, and then derives each kind of change from that single matching.
+
+[mermaid]
+----
+flowchart TD
+    input["detectChanges(newItems, oldItems)"] --> copy["Validate and copy both inputs"]
+    copy --> exact{"Subclass overrides notContains or indexOf?"}
+    exact -->|"no"| matching["Matching engine"]
+    exact -->|"yes"| hook["Hook-driven engine"]
+    matching --> matcher["Identity matching"]
+    matcher --> removes["Removes"]
+    removes --> inserts["Inserts"]
+    inserts --> moves["Moves (lists only)"]
+    moves --> updates["Updates"]
+    hook --> original["Original algorithm using protected hooks"]
+----
+
+The matching engine is used by the six built-in classes and by subclasses that do not replace the identity hooks.
+A user subclass that overrides `notContains` or `indexOf` keeps the original hook-driven algorithm, so its behavior does not change.
+Overriding only `hasContentChanged` keeps the matching engine, which calls that hook to decide updates.
+
+== Identity Matching
+
+Matching produces three integer arrays.
+For old item `i` and new item `j`:
+
+`oldToNew[i]`:: Index of the first new item identical to `old[i]`, or -1 when the item was removed.
+`newToOld[j]`:: Index of the first old item identical to `new[j]`, or -1 when the item was inserted.
+`newFirst[j]`:: For a new item without an old match, the index of the first identical new item (used to avoid inserting repeated identities twice).
+
+=== Predicate Matcher
+
+Used by the comparator constructors and by the `ComparableItem` no-argument constructors, where identity is `equals`.
+It walks the old by new matrix once.
+A pair is skipped when both its old row and its new column are already matched, which is exact for an equivalence relation.
+
+The predicate matcher is still O(n * m) in the worst case, and on unchanged input it still compares the full matrix because nothing can be skipped before it matches.
+Its benefit is a smaller constant: it needs fewer identity comparisons than the previous implementation (measured about 1.5x to 4x fewer, depending on detector and change profile) and no repeated scans per phase.
+
+=== Key Matcher
+
+Used by the constructors that take an identity key extractor.
+The key of every item is computed once (n + m calls) and matching works on the precomputed keys, never calling the identity comparator.
+
+* Below 16 items on either side, a linear scan over the key arrays with `Objects.equals` is used.
+* From 16 items, first-index `HashMap` maps are built for both lists (`putIfAbsent`), and the arrays are filled in O(n + m) expected time.
+
+A null key is a valid key, equal to other null keys.
+
+[mermaid]
+----
+flowchart LR
+    oldItems["Old items"] --> oldKeys["Compute old keys"]
+    newItems["New items"] --> newKeys["Compute new keys"]
+    oldKeys --> size{"At least 16 items?"}
+    newKeys --> size
+    size -->|"no"| linear["Linear scan of key arrays"]
+    size -->|"yes"| hash["First-index hash maps"]
+    linear --> arrays["oldToNew, newToOld, newFirst"]
+    hash --> arrays
+----
+
+== Deriving Changes
+
+All derivations read the matching arrays.
+
+=== Collection detectors
+
+* Removed: every old item with `oldToNew[i] == -1`, in old order.
+* Inserted: every new item with `newToOld[j] == -1` that is the first of its identity in the new collection.
+* Updated: for each new item in order, compared with its matched old item (or with the first identical new item, for repeated inserted identities), when the content comparator reports a change.
+
+Output order is removals, insertions, updates.
+No moves are reported because order is not meaningful.
+
+=== Snapshot list detectors
+
+`ListItemChangeDetector` and `ComparableListItemChangeDetector` report positions in the old and new lists as given, so no state is carried between phases.
+
+* Removed at old index `i` when `oldToNew[i] == -1`.
+* Inserted at new index `j` when `newToOld[j] == -1`.
+* Moved when `oldToNew[i] >= 0` and differs from `i`.
+* Updated at new index `j` when matched and content changed.
+
+Output order is removals, insertions, moves, updates.
+
+=== Sequential list detectors
+
+`SequentialListItemChangeDetector` and `ComparableSequentialListItemChangeDetector` report positions as if each change is applied in turn to the old list.
+
+Removal positions:: The position of a removed item is its rank among the surviving old items seen so far, which equals its position after earlier removals.
+Insertion positions:: Survivors and inserted items are merged in one pass.
+For each inserted new index `j`, survivors are copied to the output while it is shorter than `j`; the insert position is the current output size (never beyond it), and then the item is appended.
+This O(n + m) merge yields the same positions as repeated `remove(i)` and `add(i, item)` calls on an array list, without shifting elements.
+Move replay:: After removals and inserts the working list holds every item.
+Each item, taken in the order of that snapshot, is moved to its target new index when its current position differs, and the working list is updated before the next item is examined.
+Cascading moves are kept: `[A, B, C, D]` to `[D, A, B, C]` reports four moves, as before.
+Updates:: As for the other families, reported at the new index.
+
+=== Order-statistic sequence
+
+Replaying moves needs the current position of an item, then removal and re-insertion at another position.
+On an array list each of these is O(N), so the replay would be quadratic.
+Hermes replays on a sequence abstraction with two implementations.
+
+[cols="1,1,2",options="header"]
+|===
+|Implementation
+|Used when
+|Cost
+
+|Array-list sequence
+|Fewer than 1024 items
+|O(N) per operation, but the lowest constant for small N.
+
+|Treap sequence
+|1024 items or more
+|Implicit treap with subtree sizes and parent pointers; rank, removal, and insertion at an index are O(log N) expected.
+|===
+
+With a treap, the move replay costs O(N log N) overall.
+
+[mermaid]
+----
+flowchart TD
+    merged["Merged list: survivors and inserts"] --> choose{"At least 1024 items?"}
+    choose -->|"no"| arr["Array-list sequence"]
+    choose -->|"yes"| treap["Treap sequence"]
+    arr --> loop["For each item in snapshot order"]
+    treap --> loop
+    loop --> rank["Rank of item = current position"]
+    rank --> diff{"Position differs from target?"}
+    diff -->|"yes"| move["Emit Moved, remove, insert at target"]
+    diff -->|"no"| next["Next item"]
+    move --> next
+----
+
+== Duplicate Identities
+
+Items with the same identity inside one list are legal, and results are preserved exactly.
+
+* Collection and snapshot detectors need no special handling, because first-match semantics are built into the matching arrays.
+* Sequential detectors detect duplicates among surviving old items for free (two survivors mapping to the same new index).
+In that case the whole run falls back to the original algorithm.
+A detector created with an identity key extractor runs that fallback comparing keys, so the identity comparator is still never consulted, but the run is quadratic instead of linear.
+This is a rare path, and it costs one extra matching pass followed by the original quadratic work, so on duplicate-heavy sequential input the predicate detector can perform more identity comparisons than the previous version, at small and large sizes alike.
+
+== Size-Based Strategy
+
+Two thresholds select the data structure.
+They come from JMH measurements on one machine (JDK 21) and are rounded to simple values.
+
+[cols="1,1,3",options="header"]
+|===
+|Threshold
+|Value
+|Rationale
+
+|Hash matching minimum
+|16 items
+|Hash and linear key matching tie at 8 items; hash is about 2.3x faster at 16 and about 25x faster at 256.
+
+|Treap sequence minimum
+|1024 items
+|The array sequence wins at 64 and 256 items; the treap wins from 1024 (about 5.5x at 4096, 18x at 16384).
+|===
+
+Measurements are noisy (single fork, differences below about 30% are not significant) and the crossover for the treap between 256 and 1024 was not measured more finely.
+
+== Complexity
+
+[cols="2,1,1,2",options="header"]
+|===
+|Detector family
+|Predicate constructors
+|Key extractor constructors
+|Notes
+
+|Collection
+|O(n * m) comparisons
+|O(n + m) expected
+|Smaller constant than before for predicates.
+
+|Snapshot list
+|O(n * m) comparisons
+|O(n + m) expected
+|No positional shifting.
+
+|Sequential list
+|O(n * m) matching plus O(N log N) moves
+|O(n + m) matching plus O(N log N) moves
+|Moves use the treap from 1024 items. Duplicate survivors trigger the original algorithm.
+|===
+
+Here `n` and `m` are the old and new sizes and `N` is the size of the working list after removals and inserts.
+In measurements, quadrupling the item count from 8192 to 32768 cost about 4.4x in key mode (consistent with near-linear scaling), while predicate mode grows roughly 18x.
+
+== Choosing a Constructor
+
+* If you can compute a stable key for identity (an id, for example), pass it as the extractor.
+The key must be consistent with identity: items are identical exactly when their keys are equal.
+With a key extractor the identity comparator is not called.
+* If identity is not expressible as a key, use the comparator or `ComparableItem` constructors.
+They are correct for any equivalence relation and faster than before, but remain quadratic on large unchanged inputs.
+
+== Worked Examples
+
+=== Collection
+
+Old `[1:a, 2:b, 3:c]`, new `[2:b2, 3:c, 4:d]` (id:content).
+Matching gives `oldToNew = [-1, 0, 1]` and `newToOld = [1, 2, -1]`.
+Result: Removed 1, Inserted 4, Updated 2 (content `b` to `b2`).
+
+=== Snapshot list
+
+Old `[A, B, C]`, new `[C, B, A]`.
+Matching gives `oldToNew = [2, 1, 0]`.
+Result: Moved A from 0 to 2, Moved C from 2 to 0.
+B is not moved because its index is unchanged.
+
+=== Sequential list
+
+Old `[A, B, C, D]`, new `[D, A, B, C]`, no removes or inserts.
+The merged list is `[A, B, C, D]` with target indices `[1, 2, 3, 0]`.
+Replay on the working list:
+
+. A is at 0 and its target is 1: Moved 0 to 1, list becomes `[B, A, C, D]`.
+. B is at 0 and its target is 2: Moved 0 to 2, list becomes `[A, C, B, D]`.
+. C is at 1 and its target is 3: Moved 1 to 3, list becomes `[A, B, D, C]`.
+. D is at 2 and its target is 0: Moved 2 to 0, list becomes `[D, A, B, C]`.
+
+Four moves are reported, exactly as in earlier versions; the new implementation only finds each position faster.

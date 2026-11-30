@@ -99,6 +99,15 @@ Pick a detector based on whether order matters, whether your item implements `Co
 | Lists with custom comparators and sequential edit positions | `SequentialListItemChangeDetector` |
 | Lists with `ComparableItem` items and sequential edit positions | `ComparableSequentialListItemChangeDetector` |
 
+## Performance
+
+Comparator-based detectors are quadratic on large inputs, although with fewer identity comparisons than before. For
+large collections pass an identity key extractor as an extra constructor argument, for example
+`new ListItemChangeDetector<Item>(identityComparator, contentComparator, Item::id)` or
+`new ComparableListItemChangeDetector<Item>(Item::id)`. Matching then becomes near-linear (hash based), and sequential
+move detection is O(N log N). The key must be equal exactly when the items are identical. See the Algorithms and
+Performance documentation page for details and limitations.
+
 ## Quick Example
 
 ```java

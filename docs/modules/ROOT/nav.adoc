@@ -2,6 +2,7 @@
 * xref:whats-new.adoc[]
 * xref:getting-started.adoc[]
 * xref:detectors.adoc[]
+* xref:algorithms.adoc[]
 * xref:examples.adoc[]
 * xref:change-results.adoc[]
 * xref:reference.adoc[]
