@@ -206,3 +206,29 @@ Classes used in this example:
 |https://github.com/albertoirurueta/hermes/blob/main/src/main/java/com/irurueta/hermes/ComparableCollectionItemChangeDetector.java[Source]
 |https://albertoirurueta.github.io/hermes/mvn-site/apidocs/com/irurueta/hermes/ComparableCollectionItemChangeDetector.html[Javadoc]
 |===
+
+== Use an Identity Key for Large Lists
+
+When identity is a simple key such as an id, pass a key extractor as the last constructor argument.
+Results are identical to the comparator-only constructor, but matching is near-linear, which matters for thousands of items.
+The key must be equal exactly when the identity comparator would report the items as the same.
+Null keys are allowed and equal each other.
+
+[source,java]
+----
+import com.irurueta.hermes.SequentialListItemChangeDetector;
+
+import java.util.Objects;
+
+record Row(long id, String text) { }
+
+var detector = new SequentialListItemChangeDetector<Row>(
+        (left, right) -> left.id() == right.id(),
+        (left, right) -> Objects.equals(left.text(), right.text()),
+        Row::id);
+
+var changes = detector.detectChanges(newRows, oldRows);
+----
+
+For `ComparableItem` types use the `(identityKey)` constructor, for example `new ComparableListItemChangeDetector<Product>(Product::id)`.
+See xref:algorithms.adoc[] for how matching and move replay scale.

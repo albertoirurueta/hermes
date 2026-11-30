@@ -17,7 +17,7 @@
 package com.irurueta.hermes;
 
 import java.util.List;
-import java.util.stream.IntStream;
+import java.util.function.Function;
 
 /**
  * Class to detect changes between two lists of items.
@@ -39,7 +39,13 @@ public class SequentialListItemChangeDetector<T> extends AbstractSequentialListI
     private final ItemContentComparator<T> itemContentComparator;
 
     /**
+     * Matcher used by the optimized engine to resolve item identities.
+     */
+    private final ItemMatcher<T> matcher;
+
+    /**
      * Constructor.
+     * Identities are resolved by comparing items using the given comparator.
      *
      * @param itemComparator comparator to determine whether two items are equal.
      * @param itemContentComparator comparator to determine whether the content of two items is equal.
@@ -47,13 +53,29 @@ public class SequentialListItemChangeDetector<T> extends AbstractSequentialListI
      */
     public SequentialListItemChangeDetector(final ItemComparator<T> itemComparator,
                                             final ItemContentComparator<T> itemContentComparator) {
+        this.itemComparator = Arguments.require(itemComparator);
+        this.itemContentComparator = Arguments.require(itemContentComparator);
+        this.matcher = new PredicateItemMatcher<>(itemComparator);
+    }
 
-        if (itemComparator == null || itemContentComparator == null) {
-            throw new IllegalArgumentException();
-        }
-
-        this.itemComparator = itemComparator;
-        this.itemContentComparator = itemContentComparator;
+    /**
+     * Constructor.
+     * Identities are resolved in linear time by hashing the key that the given function extracts from each item.
+     * Key equality must be consistent with the given item comparator, and the function must not change the
+     * key of an item between calls. Null keys are valid and equal to other null keys.
+     *
+     * @param itemComparator comparator to determine whether two items are equal (used by subclasses overriding
+     *                       the hooks, and by the fallback engine).
+     * @param itemContentComparator comparator to determine whether the content of two items is equal.
+     * @param identityKey function extracting the identity key of an item.
+     * @throws IllegalArgumentException if any of the parameters is null.
+     */
+    public SequentialListItemChangeDetector(final ItemComparator<T> itemComparator,
+                                            final ItemContentComparator<T> itemContentComparator,
+                                            final Function<? super T, ?> identityKey) {
+        this.itemComparator = Arguments.require(itemComparator);
+        this.itemContentComparator = Arguments.require(itemContentComparator);
+        this.matcher = new KeyItemMatcher<>(identityKey);
     }
 
     /**
@@ -77,7 +99,12 @@ public class SequentialListItemChangeDetector<T> extends AbstractSequentialListI
      */
     @Override
     protected boolean notContains(final List<T> items, final T item) {
-        return items.stream().noneMatch(newItem -> itemComparator.equals(newItem, item));
+        for (final var other : items) {
+            if (itemComparator.equals(other, item)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -89,9 +116,25 @@ public class SequentialListItemChangeDetector<T> extends AbstractSequentialListI
      */
     @Override
     protected int indexOf(final List<T> items, final T item) {
-        return IntStream.range(0, items.size()).filter(index -> {
-            final var otherItem = items.get(index);
-            return itemComparator.equals(item, otherItem);
-        }).findFirst().orElse(-1);
+        for (var index = 0; index < items.size(); index++) {
+            if (itemComparator.equals(item, items.get(index))) {
+                return index;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Creates the engine that detects changes. Instances of this exact class use the optimized engine, whereas
+     * subclasses keep using the engine driven by their (possibly overridden) hooks.
+     *
+     * @return engine used to detect changes.
+     */
+    @Override
+    ListChangeEngine<T> createEngine() {
+        if (getClass() != SequentialListItemChangeDetector.class) {
+            return super.createEngine();
+        }
+        return new MatchingSequentialListEngine<>(matcher, this::hasContentChanged, super.createEngine());
     }
 }

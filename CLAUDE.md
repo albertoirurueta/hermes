@@ -70,10 +70,34 @@ ordered `List`:
      changes (remove, insert, move) are applied one after another to the old list, so each index reflects the list
      state *after* prior changes in the same detection run.
 
-Each abstract base implements `detectChanges` as a fixed pipeline: copy both inputs defensively, then
-`buildRemoves` → `buildInserts` → (`buildMoves` for lists) → `buildChanges`, accumulating typed change objects.
-Concrete subclasses only supply three hooks: `hasContentChanged`, `notContains`, `indexOf`. There are two ways to
-supply those hooks, giving each abstract detector two concrete subclasses:
+Each abstract base implements `detectChanges` by validating arguments, copying both inputs defensively, and delegating
+to a package-private `createEngine()` (not visible to user subclasses). The engine produces the changes in a fixed
+order: removes, inserts, (moves for lists), updates. There are two engine kinds per family:
+
+- **Hook-driven engines** (`HookDrivenCollectionEngine`, `HookDrivenListEngine`, `HookDrivenSequentialListEngine`) — the
+  original algorithm, driven by the three protected hooks `hasContentChanged`, `notContains`, `indexOf`. This is the
+  default returned by `createEngine()`, so user subclasses that override hooks keep their exact behaviour. It is also
+  the fallback of the sequential detector when old survivors contain duplicate identities.
+- **Matching engines** (`MatchingCollectionEngine`, `MatchingListEngine`, `MatchingSequentialListEngine`) — optimized.
+  The built-in concrete detectors override `createEngine()` with a `getClass() == X.class` guard and return a matching
+  engine only for the exact built-in class.
+
+Matching engines get an `IdentityMatching` (`oldToNew`, `newToOld`, `newFirst` arrays) from an `ItemMatcher`:
+`PredicateItemMatcher` (single pass over the old by new matrix, still n*m, fewer comparisons than the original) or
+`KeyItemMatcher` (identity key extractor; linear scan of precomputed keys below `StrategyThresholds.HASH_MATCHING_MIN_ITEMS`
+= 16, `HashMap` first-index maps above it, O(n + m)). Sequential detection builds positions with `SequentialMergePlan`
+(O(n + m) merge) and replays moves with `SequentialMoveReplayer` over a `MovableSequence` created by `MovableSequences`:
+`ArrayListMovableSequence` for small lists and `TreapMovableSequence` (implicit treap, O(log N)) from
+`StrategyThresholds.TREE_SEQUENCE_MIN_ITEMS` = 1024, giving O(N log N) moves.
+
+Each concrete detector has an optional identity key extractor constructor (custom-comparator variants take
+`(ItemComparator, ItemContentComparator, Function)`; `Comparable*` variants take `(Function)`). The key must be consistent
+with identity; when present the identity comparator is not used. The results (items, positions, order) must stay identical
+to the 1.4.0-SNAPSHOT reference implementations kept in test scope (`Reference*ItemChangeDetector`), verified by the
+`*DifferentialTest` classes. Benchmarks live in `src/jmh/java` behind the non-default `benchmarks` Maven profile and are
+not shipped.
+
+There are two ways to supply the hooks, giving each abstract detector two concrete subclasses:
 
 - **Custom-comparator variant** (e.g. `CollectionItemChangeDetector`, `ListItemChangeDetector`,
   `SequentialListItemChangeDetector`) — takes an `ItemComparator<T>` (identity) and an `ItemContentComparator<T>`
@@ -83,8 +107,8 @@ supply those hooks, giving each abstract detector two concrete subclasses:
   `equals` (identity) and `equalContent` (content equality) themselves; no constructor arguments needed.
 
 When adding a new detector variant, follow this pattern: extend the appropriate `Abstract*Detector`, implement the
-three hooks, and add both a custom-comparator and a `ComparableItem` concrete class if the new positional/ordering
-semantics warrants it.
+three hooks, override `createEngine()` with the exact-class guard if a matching engine applies, and add both a
+custom-comparator and a `ComparableItem` concrete class if the new positional/ordering semantics warrants it.
 
 Change results are modeled as small immutable value classes per action:
 `Inserted/Removed/Updated(Collection|List)ItemChange` and, for lists only, `MovedListItemChange`. `CollectionItemChange`

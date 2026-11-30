@@ -17,6 +17,7 @@
 package com.irurueta.hermes;
 
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * Class to detect changes between two lists of comparable items.
@@ -26,6 +27,32 @@ import java.util.List;
  * @param <T> type of items (which must extend from {@link ComparableItem}).
  */
 public class ComparableListItemChangeDetector<T extends ComparableItem<T>> extends AbstractListItemChangeDetector<T> {
+
+    /**
+     * Matcher used by the optimized engine to resolve item identities.
+     */
+    private final ItemMatcher<T> matcher;
+
+    /**
+     * Constructor.
+     * Identities are resolved using {@link Object#equals(Object)} of items.
+     */
+    public ComparableListItemChangeDetector() {
+        matcher = new PredicateItemMatcher<>((a, b) -> a.equals(b));
+    }
+
+    /**
+     * Constructor.
+     * Identities are resolved in linear time by hashing the key that the given function extracts from each item.
+     * Key equality must be consistent with {@link Object#equals(Object)} of items, and the function must not
+     * change the key of an item between calls. Null keys are valid and equal to other null keys.
+     *
+     * @param identityKey function extracting the identity key of an item.
+     * @throws IllegalArgumentException if identityKey is null.
+     */
+    public ComparableListItemChangeDetector(final Function<? super T, ?> identityKey) {
+        matcher = new KeyItemMatcher<>(identityKey);
+    }
 
     /**
      * Determines whether the content of an item has changed.
@@ -61,5 +88,19 @@ public class ComparableListItemChangeDetector<T extends ComparableItem<T>> exten
     @Override
     protected int indexOf(final List<T> items, final T item) {
         return items.indexOf(item);
+    }
+
+    /**
+     * Creates the engine that detects changes. Instances of this exact class use the optimized engine, whereas
+     * subclasses keep using the engine driven by their (possibly overridden) hooks.
+     *
+     * @return engine used to detect changes.
+     */
+    @Override
+    ListChangeEngine<T> createEngine() {
+        if (getClass() != ComparableListItemChangeDetector.class) {
+            return super.createEngine();
+        }
+        return new MatchingListEngine<>(matcher, this::hasContentChanged);
     }
 }

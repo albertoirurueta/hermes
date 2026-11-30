@@ -18,6 +18,7 @@ package com.irurueta.hermes;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * Class to detect changes between two collections of comparable items.
@@ -26,6 +27,32 @@ import java.util.List;
  */
 public class ComparableCollectionItemChangeDetector<T extends ComparableItem<T>>
         extends AbstractCollectionItemChangeDetector<T> {
+
+    /**
+     * Matcher used by the optimized engine to resolve item identities.
+     */
+    private final ItemMatcher<T> matcher;
+
+    /**
+     * Constructor.
+     * Identities are resolved using {@link Object#equals(Object)} of items.
+     */
+    public ComparableCollectionItemChangeDetector() {
+        matcher = new PredicateItemMatcher<>((a, b) -> a.equals(b));
+    }
+
+    /**
+     * Constructor.
+     * Identities are resolved in linear time by hashing the key that the given function extracts from each item.
+     * Key equality must be consistent with {@link Object#equals(Object)} of items, and the function must not
+     * change the key of an item between calls. Null keys are valid and equal to other null keys.
+     *
+     * @param identityKey function extracting the identity key of an item.
+     * @throws IllegalArgumentException if identityKey is null.
+     */
+    public ComparableCollectionItemChangeDetector(final Function<? super T, ?> identityKey) {
+        matcher = new KeyItemMatcher<>(identityKey);
+    }
 
     /**
      * Determines whether the content of an item has changed.
@@ -61,5 +88,19 @@ public class ComparableCollectionItemChangeDetector<T extends ComparableItem<T>>
     @Override
     protected int indexOf(final List<T> items, final T item) {
         return items.indexOf(item);
+    }
+
+    /**
+     * Creates the engine that detects changes. Instances of this exact class use the optimized engine, whereas
+     * subclasses keep using the engine driven by their (possibly overridden) hooks.
+     *
+     * @return engine used to detect changes.
+     */
+    @Override
+    CollectionChangeEngine<T> createEngine() {
+        if (getClass() != ComparableCollectionItemChangeDetector.class) {
+            return super.createEngine();
+        }
+        return new MatchingCollectionEngine<>(matcher, this::hasContentChanged);
     }
 }
