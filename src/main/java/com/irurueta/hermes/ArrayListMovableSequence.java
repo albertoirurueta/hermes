@@ -30,6 +30,11 @@ import java.util.List;
 final class ArrayListMovableSequence<N> implements MovableSequence<N> {
 
     /**
+     * Message of the exception thrown when an index is out of range.
+     */
+    private static final String INDEX_OUT_OF_RANGE = "index out of range";
+
+    /**
      * Nodes in sequence order.
      */
     private final List<N> nodes;
@@ -87,7 +92,7 @@ final class ArrayListMovableSequence<N> implements MovableSequence<N> {
     @Override
     public void insertAt(final N node, final int index) {
         if (index < 0 || index > nodes.size()) {
-            throw new IllegalArgumentException("index out of range");
+            throw new IllegalArgumentException(INDEX_OUT_OF_RANGE);
         }
         if (indexOf(node) >= 0) {
             throw new IllegalArgumentException("node is already in the sequence");
@@ -105,7 +110,7 @@ final class ArrayListMovableSequence<N> implements MovableSequence<N> {
             throw new IllegalArgumentException("node is not at the given position");
         }
         if (toIndex < 0 || toIndex >= nodes.size()) {
-            throw new IllegalArgumentException("index out of range");
+            throw new IllegalArgumentException(INDEX_OUT_OF_RANGE);
         }
         nodes.remove(fromIndex);
         nodes.add(toIndex, node);

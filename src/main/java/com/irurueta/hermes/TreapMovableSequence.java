@@ -124,16 +124,16 @@ final class TreapMovableSequence<N> implements MovableSequence<N> {
      * {@inheritDoc}
      */
     @Override
-    public void insertAt(final N node, final int index) {
-        if (index < 0 || index > size()) {
+    public void insertAt(final N node, final int position) {
+        if (position < 0 || position > size()) {
             throw new IllegalArgumentException("index out of range");
         }
-        if (this.index.containsKey(node)) {
+        if (index.containsKey(node)) {
             throw new IllegalArgumentException("node is already in the sequence");
         }
         final var treeNode = new TreapNode<>(node, random.nextInt());
-        this.index.put(node, treeNode);
-        attach(treeNode, index);
+        index.put(node, treeNode);
+        attach(treeNode, position);
         rotateUpwards(treeNode);
     }
 

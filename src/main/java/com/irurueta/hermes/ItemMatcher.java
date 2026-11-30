@@ -34,5 +34,5 @@ interface ItemMatcher<T> {
      *                             (see {@link IdentityMatching#firstNewIndex(int)}); false to skip that work.
      * @return resulting matching.
      */
-    IdentityMatching match(final List<T> newItems, final List<T> oldItems, final boolean resolveNewDuplicates);
+    IdentityMatching match(List<T> newItems, List<T> oldItems, boolean resolveNewDuplicates);
 }
