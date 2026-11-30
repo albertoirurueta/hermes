@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-11-30
+
 ### Added
 
 - Constructors on all six detectors that accept an identity key extractor (`Function<? super T, ?>`) and enable
@@ -68,7 +70,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `ComparableItem` interface for item types that implement identity and content equality themselves, as an
   alternative to supplying custom `ItemComparator`/`ItemContentComparator` instances.
 
-[Unreleased]: https://github.com/albertoirurueta/hermes/compare/1.3.1...HEAD
+[Unreleased]: https://github.com/albertoirurueta/hermes/compare/1.4.0...HEAD
+[1.4.0]: https://github.com/albertoirurueta/hermes/compare/1.3.1...1.4.0
 [1.3.1]: https://github.com/albertoirurueta/hermes/compare/1.3.0...1.3.1
 [1.3.0]: https://github.com/albertoirurueta/hermes/compare/1.2.0...1.3.0
 [1.2.0]: https://github.com/albertoirurueta/hermes/compare/1.1.0...1.2.0
