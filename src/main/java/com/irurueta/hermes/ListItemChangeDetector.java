@@ -125,14 +125,14 @@ public class ListItemChangeDetector<T> extends AbstractListItemChangeDetector<T>
     }
 
     /**
-     * Creates the engine that detects changes. Instances of this exact class use the optimized engine, whereas
-     * subclasses keep using the engine driven by their (possibly overridden) hooks.
+     * Creates the engine that detects changes. The optimized engine is used unless a subclass overrides
+     * {@code notContains} or {@code indexOf}, in which case the engine driven by those hooks is kept.
      *
      * @return engine used to detect changes.
      */
     @Override
     ListChangeEngine<T> createEngine() {
-        if (getClass() != ListItemChangeDetector.class) {
+        if (HookOverrides.overridesIdentityHooks(getClass(), ListItemChangeDetector.class)) {
             return super.createEngine();
         }
         return new MatchingListEngine<>(matcher, this::hasContentChanged);

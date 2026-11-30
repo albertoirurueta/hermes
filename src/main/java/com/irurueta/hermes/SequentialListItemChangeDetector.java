@@ -44,6 +44,12 @@ public class SequentialListItemChangeDetector<T> extends AbstractSequentialListI
     private final ItemMatcher<T> matcher;
 
     /**
+     * Fallback engine comparing identity keys, used when old items contain duplicate identities; null when no
+     * identity key extractor was given.
+     */
+    private final ListChangeEngine<T> keyFallback;
+
+    /**
      * Constructor.
      * Identities are resolved by comparing items using the given comparator.
      *
@@ -56,6 +62,7 @@ public class SequentialListItemChangeDetector<T> extends AbstractSequentialListI
         this.itemComparator = Arguments.require(itemComparator);
         this.itemContentComparator = Arguments.require(itemContentComparator);
         this.matcher = new PredicateItemMatcher<>(itemComparator);
+        this.keyFallback = null;
     }
 
     /**
@@ -64,8 +71,8 @@ public class SequentialListItemChangeDetector<T> extends AbstractSequentialListI
      * Key equality must be consistent with the given item comparator, and the function must not change the
      * key of an item between calls. Null keys are valid and equal to other null keys.
      *
-     * @param itemComparator comparator to determine whether two items are equal (used by subclasses overriding
-     *                       the hooks, and by the fallback engine).
+     * @param itemComparator comparator to determine whether two items are equal (only used by subclasses overriding
+     *                       the identity hooks; never consulted otherwise).
      * @param itemContentComparator comparator to determine whether the content of two items is equal.
      * @param identityKey function extracting the identity key of an item.
      * @throws IllegalArgumentException if any of the parameters is null.
@@ -76,6 +83,9 @@ public class SequentialListItemChangeDetector<T> extends AbstractSequentialListI
         this.itemComparator = Arguments.require(itemComparator);
         this.itemContentComparator = Arguments.require(itemContentComparator);
         this.matcher = new KeyItemMatcher<>(identityKey);
+        final var keyHooks = new KeyHooks<T>(identityKey);
+        this.keyFallback = new HookDrivenSequentialListEngine<>(this::hasContentChanged, keyHooks::notContains,
+                keyHooks::indexOf);
     }
 
     /**
@@ -125,16 +135,17 @@ public class SequentialListItemChangeDetector<T> extends AbstractSequentialListI
     }
 
     /**
-     * Creates the engine that detects changes. Instances of this exact class use the optimized engine, whereas
-     * subclasses keep using the engine driven by their (possibly overridden) hooks.
+     * Creates the engine that detects changes. The optimized engine is used unless a subclass overrides
+     * {@code notContains} or {@code indexOf}, in which case the engine driven by those hooks is kept.
      *
      * @return engine used to detect changes.
      */
     @Override
     ListChangeEngine<T> createEngine() {
-        if (getClass() != SequentialListItemChangeDetector.class) {
+        if (HookOverrides.overridesIdentityHooks(getClass(), SequentialListItemChangeDetector.class)) {
             return super.createEngine();
         }
-        return new MatchingSequentialListEngine<>(matcher, this::hasContentChanged, super.createEngine());
+        return new MatchingSequentialListEngine<>(matcher, this::hasContentChanged,
+                keyFallback != null ? keyFallback : super.createEngine());
     }
 }

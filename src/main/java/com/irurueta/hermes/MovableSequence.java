@@ -62,6 +62,24 @@ interface MovableSequence<N> {
     void insertAt(final N node, final int index);
 
     /**
+     * Moves a node whose current position is already known to a new position, as a removal followed by an
+     * insertion.
+     *
+     * @param node      node to be moved.
+     * @param fromIndex current zero-based position of the node, as returned by {@link #indexOf(Object)}.
+     * @param toIndex   zero-based position the node will occupy once re-inserted, between 0 and
+     *                  {@link #size()} - 1.
+     * @throws IllegalArgumentException if the node is not at fromIndex or toIndex is out of range.
+     */
+    default void move(final N node, final int fromIndex, final int toIndex) {
+        if (indexOf(node) != fromIndex) {
+            throw new IllegalArgumentException("node is not at the given position");
+        }
+        remove(node);
+        insertAt(node, toIndex);
+    }
+
+    /**
      * Gets a snapshot of the nodes in order.
      *
      * @return new list containing the nodes in sequence order.

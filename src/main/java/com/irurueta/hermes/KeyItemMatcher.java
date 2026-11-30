@@ -166,14 +166,23 @@ final class KeyItemMatcher<T> implements ItemMatcher<T> {
         for (var j = 0; j < newKeys.length; j++) {
             newToOld[j] = firstOld.getOrDefault(newKeys[j], NO_MATCH);
         }
-        int[] newFirst = null;
-        if (resolveNewDuplicates) {
-            newFirst = new int[newKeys.length];
-            for (var j = 0; j < newKeys.length; j++) {
-                newFirst[j] = firstNew.get(newKeys[j]);
-            }
-        }
+        final var newFirst = resolveNewDuplicates ? firstNewIndices(newKeys, firstNew) : null;
         return new IdentityMatching(oldToNew, newToOld, newFirst);
+    }
+
+    /**
+     * Resolves, for every new item, the first new index holding the same key.
+     *
+     * @param newKeys  keys of new items.
+     * @param firstNew first index of each key among new items.
+     * @return first new index with the same key, per new item.
+     */
+    private static int[] firstNewIndices(final Object[] newKeys, final Map<Object, Integer> firstNew) {
+        final var newFirst = new int[newKeys.length];
+        for (var j = 0; j < newKeys.length; j++) {
+            newFirst[j] = firstNew.get(newKeys[j]);
+        }
+        return newFirst;
     }
 
     /**

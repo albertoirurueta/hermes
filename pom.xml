@@ -131,10 +131,14 @@
     </profile>
     <!--
       JMH benchmarks (never shipped). Sources live in src/jmh/java and are compiled as test sources.
-      Run them with:
+      Run them with (JMH forks a JVM per benchmark, so it must be started with an explicit classpath through
+      exec:exec; exec:java would make the forked JVM fail to find the JMH classes):
+        mvn -P benchmarks test-compile exec:exec -Dexec.executable=java -Dexec.classpathScope=test \
+          -Dexec.args="-cp %classpath org.openjdk.jmh.Main"
+      Append JMH options after org.openjdk.jmh.Main, e.g. "... org.openjdk.jmh.Main ListDetectorBenchmark -p size=1024".
+      Identity comparison counts (no fork needed):
         mvn -P benchmarks test-compile exec:java -Dexec.classpathScope=test \
-          -Dexec.mainClass=org.openjdk.jmh.Main
-      Identity comparison counts: add -Dexec.mainClass=com.irurueta.hermes.ComparisonCountMain
+          -Dexec.mainClass=com.irurueta.hermes.ComparisonCountMain
     -->
     <profile>
       <id>benchmarks</id>

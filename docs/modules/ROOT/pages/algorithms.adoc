@@ -20,9 +20,9 @@ The engine matches items by identity once, and then derives each kind of change 
 ----
 flowchart TD
     input["detectChanges(newItems, oldItems)"] --> copy["Validate and copy both inputs"]
-    copy --> exact{"Built-in detector class?"}
-    exact -->|"yes"| matching["Matching engine"]
-    exact -->|"no, user subclass"| hook["Hook-driven engine"]
+    copy --> exact{"Subclass overrides notContains or indexOf?"}
+    exact -->|"no"| matching["Matching engine"]
+    exact -->|"yes"| hook["Hook-driven engine"]
     matching --> matcher["Identity matching"]
     matcher --> removes["Removes"]
     removes --> inserts["Inserts"]
@@ -31,8 +31,9 @@ flowchart TD
     hook --> original["Original algorithm using protected hooks"]
 ----
 
-The matching engine is used only when the detector's class is exactly one of the six built-in classes.
-A user subclass that overrides `hasContentChanged`, `notContains`, or `indexOf` keeps the original hook-driven algorithm, so its behavior does not change.
+The matching engine is used by the six built-in classes and by subclasses that do not replace the identity hooks.
+A user subclass that overrides `notContains` or `indexOf` keeps the original hook-driven algorithm, so its behavior does not change.
+Overriding only `hasContentChanged` keeps the matching engine, which calls that hook to decide updates.
 
 == Identity Matching
 
@@ -157,6 +158,7 @@ Items with the same identity inside one list are legal, and results are preserve
 * Collection and snapshot detectors need no special handling, because first-match semantics are built into the matching arrays.
 * Sequential detectors detect duplicates among surviving old items for free (two survivors mapping to the same new index).
 In that case the whole run falls back to the original algorithm.
+A detector created with an identity key extractor runs that fallback comparing keys, so the identity comparator is still never consulted, but the run is quadratic instead of linear.
 This is a rare path, and it costs one extra matching pass followed by the original quadratic work, so on duplicate-heavy sequential input the predicate detector can perform more identity comparisons than the previous version, at small and large sizes alike.
 
 == Size-Based Strategy

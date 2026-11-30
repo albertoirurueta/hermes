@@ -18,6 +18,7 @@ package com.irurueta.hermes;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -166,10 +167,7 @@ final class TreapMovableSequence<N> implements MovableSequence<N> {
     private static <N> TreapNode<N> buildCartesianTree(final List<TreapNode<N>> treeNodes) {
         final var stack = new ArrayDeque<TreapNode<N>>();
         for (final var treeNode : treeNodes) {
-            TreapNode<N> last = null;
-            while (!stack.isEmpty() && stack.peek().priority < treeNode.priority) {
-                last = stack.pop();
-            }
+            final var last = popLowerPriorities(stack, treeNode.priority);
             treeNode.left = last;
             if (last != null) {
                 last.parent = treeNode;
@@ -181,6 +179,25 @@ final class TreapMovableSequence<N> implements MovableSequence<N> {
             stack.push(treeNode);
         }
         return stack.peekLast();
+    }
+
+    /**
+     * Pops from the stack every node whose priority is lower than the given one.
+     *
+     * @param stack    stack holding the right spine of the tree built so far.
+     * @param priority priority of the node about to be added.
+     * @param <N>      type of nodes.
+     * @return last popped node (the one that becomes the left child of the added node), or null if none was popped.
+     */
+    private static <N> TreapNode<N> popLowerPriorities(final Deque<TreapNode<N>> stack, final int priority) {
+        if (stack.isEmpty() || stack.peek().priority >= priority) {
+            return null;
+        }
+        var last = stack.pop();
+        while (!stack.isEmpty() && stack.peek().priority < priority) {
+            last = stack.pop();
+        }
+        return last;
     }
 
     /**

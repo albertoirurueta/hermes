@@ -58,8 +58,7 @@ final class SequentialMoveReplayer<T> {
             final var pos2 = entry.target();
             if (pos2 < size && pos1 != pos2) {
                 moves.add(new MovedListItemChange<>(entry.item(), newItems.get(pos2), pos1, pos2));
-                sequence.remove(entry);
-                sequence.insertAt(entry, Math.min(pos2, sequence.size()));
+                sequence.move(entry, pos1, pos2);
             }
         }
         return moves;

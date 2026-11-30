@@ -92,7 +92,9 @@ Matching engines get an `IdentityMatching` (`oldToNew`, `newToOld`, `newFirst` a
 
 Each concrete detector has an optional identity key extractor constructor (custom-comparator variants take
 `(ItemComparator, ItemContentComparator, Function)`; `Comparable*` variants take `(Function)`). The key must be consistent
-with identity; when present the identity comparator is not used. The results (items, positions, order) must stay identical
+with identity; when present the identity comparator is not used (the sequential duplicate fallback then runs on
+`KeyHooks`). The optimized engine is kept for subclasses unless they override `notContains` or `indexOf`
+(`HookOverrides`). The results (items, positions, order) must stay identical
 to the 1.4.0-SNAPSHOT reference implementations kept in test scope (`Reference*ItemChangeDetector`), verified by the
 `*DifferentialTest` classes. Benchmarks live in `src/jmh/java` behind the non-default `benchmarks` Maven profile and are
 not shipped.

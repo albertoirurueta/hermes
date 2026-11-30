@@ -97,6 +97,22 @@ final class ArrayListMovableSequence<N> implements MovableSequence<N> {
 
     /**
      * {@inheritDoc}
+     * The known position avoids scanning the list to locate the node.
+     */
+    @Override
+    public void move(final N node, final int fromIndex, final int toIndex) {
+        if (fromIndex < 0 || fromIndex >= nodes.size() || nodes.get(fromIndex) != node) {
+            throw new IllegalArgumentException("node is not at the given position");
+        }
+        if (toIndex < 0 || toIndex >= nodes.size()) {
+            throw new IllegalArgumentException("index out of range");
+        }
+        nodes.remove(fromIndex);
+        nodes.add(toIndex, node);
+    }
+
+    /**
+     * {@inheritDoc}
      */
     @Override
     public List<N> toList() {
