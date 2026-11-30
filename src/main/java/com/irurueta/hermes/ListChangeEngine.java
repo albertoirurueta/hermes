@@ -35,5 +35,5 @@ interface ListChangeEngine<T> {
      * @param oldItems old items.
      * @return detected changes.
      */
-    List<ListItemChange> detect(final List<T> newItems, final List<T> oldItems);
+    List<ListItemChange> detect(List<T> newItems, List<T> oldItems);
 }

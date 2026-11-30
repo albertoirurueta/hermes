@@ -41,7 +41,7 @@ interface MovableSequence<N> {
      * @param node node to look for.
      * @return zero-based position of the node, or -1 if the node is not in the sequence.
      */
-    int indexOf(final N node);
+    int indexOf(N node);
 
     /**
      * Removes a node from the sequence. Nodes after it shift one position towards the start.
@@ -49,7 +49,7 @@ interface MovableSequence<N> {
      * @param node node to be removed.
      * @throws IllegalArgumentException if the node is not in the sequence.
      */
-    void remove(final N node);
+    void remove(N node);
 
     /**
      * Inserts a node so that it ends up at the given position. Nodes at or after that position shift one position
@@ -59,7 +59,7 @@ interface MovableSequence<N> {
      * @param index zero-based position the node will occupy once inserted, between 0 and {@link #size()}.
      * @throws IllegalArgumentException if the index is out of range or the node is already in the sequence.
      */
-    void insertAt(final N node, final int index);
+    void insertAt(N node, int index);
 
     /**
      * Moves a node whose current position is already known to a new position, as a removal followed by an

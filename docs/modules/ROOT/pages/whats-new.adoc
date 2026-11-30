@@ -13,6 +13,7 @@ The full history is kept in the repository's `CHANGELOG.md`.
 * ⚡ Faster internal algorithms: fewer identity comparisons for comparator-based detectors (still quadratic on large unchanged input), single-pass matching with no positional shifting, and O(N log N) move replay for sequential lists.
 * ✅ Returned changes, order, and positions are unchanged; no existing public or protected API changed.
 * 📚 New xref:algorithms.adoc[] page. Sequential detection with duplicate identities uses the original algorithm and can perform more comparisons than before.
+* 🔧 Checkstyle, PMD, and SpotBugs findings cleared with no behavior change; command-line `mvn checkstyle:check` and `spotbugs:check` now use the same project rules (`checkstyle.xml`, `spotbugs-exclude.xml`) as the site reports.
 
 == 1.3.1
 

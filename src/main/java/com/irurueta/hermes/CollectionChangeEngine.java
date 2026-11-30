@@ -36,5 +36,5 @@ interface CollectionChangeEngine<T> {
      * @param oldItems old items.
      * @return detected changes.
      */
-    Collection<CollectionItemChange> detect(final List<T> newItems, final List<T> oldItems);
+    Collection<CollectionItemChange> detect(List<T> newItems, List<T> oldItems);
 }

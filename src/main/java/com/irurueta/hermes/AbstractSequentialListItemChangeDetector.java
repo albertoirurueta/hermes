@@ -54,7 +54,7 @@ public abstract class AbstractSequentialListItemChangeDetector<T> {
      * @param oldItem old item.
      * @return true if the content of the item has changed, false otherwise.
      */
-    protected abstract boolean hasContentChanged(final T newItem, final T oldItem);
+    protected abstract boolean hasContentChanged(T newItem, T oldItem);
 
     /**
      * Determines whether an item is not contained in a list.
@@ -63,7 +63,7 @@ public abstract class AbstractSequentialListItemChangeDetector<T> {
      * @param item item to be checked.
      * @return true if the item is not contained in the list, false otherwise.
      */
-    protected abstract boolean notContains(final List<T> items, final T item);
+    protected abstract boolean notContains(List<T> items, T item);
 
     /**
      * Determines the index of an item in a list.
@@ -72,7 +72,7 @@ public abstract class AbstractSequentialListItemChangeDetector<T> {
      * @param item item to be checked.
      * @return index of the item in the list, or -1 if the item is not contained in the list.
      */
-    protected abstract int indexOf(final List<T> items, final T item);
+    protected abstract int indexOf(List<T> items, T item);
 
     /**
      * Creates the engine that detects changes. By default, the engine is driven by the protected hooks of this

@@ -121,19 +121,24 @@ final class TreapMovableSequence<N> implements MovableSequence<N> {
     }
 
     /**
-     * {@inheritDoc}
+     * Inserts a node so that it ends up at the given position. Nodes at or after that position shift one position
+     * towards the end.
+     *
+     * @param node     node to be inserted.
+     * @param position zero-based position the node will occupy once inserted, between 0 and {@link #size()}.
+     * @throws IllegalArgumentException if the position is out of range or the node is already in the sequence.
      */
     @Override
-    public void insertAt(final N node, final int index) {
-        if (index < 0 || index > size()) {
+    public void insertAt(final N node, final int position) {
+        if (position < 0 || position > size()) {
             throw new IllegalArgumentException("index out of range");
         }
-        if (this.index.containsKey(node)) {
+        if (index.containsKey(node)) {
             throw new IllegalArgumentException("node is already in the sequence");
         }
         final var treeNode = new TreapNode<>(node, random.nextInt());
-        this.index.put(node, treeNode);
-        attach(treeNode, index);
+        index.put(node, treeNode);
+        attach(treeNode, position);
         rotateUpwards(treeNode);
     }
 

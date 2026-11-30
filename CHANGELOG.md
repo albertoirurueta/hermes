@@ -20,6 +20,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Comparator-based detectors perform fewer identity comparisons but remain O(n * m) on large unchanged input.
   Sequential detection with duplicate identities falls back to the original algorithm and can perform more
   comparisons than before.
+- Checkstyle, PMD and SpotBugs findings cleared with no behavior change. Command-line `mvn checkstyle:check` and
+  `spotbugs:check` now use the project rules (`checkstyle.xml`, `spotbugs-exclude.xml`) like the site reports.
 
 ## [1.3.1] - 2026-11-12
 
