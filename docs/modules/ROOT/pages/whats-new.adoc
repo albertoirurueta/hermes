@@ -7,6 +7,12 @@ NOTE: This documentation was generated with the assistance of AI. Please report 
 This page summarizes the notable changes in each Hermes release, newest first.
 The full history is kept in the repository's `CHANGELOG.md`.
 
+== 1.4.1
+
+* ♻️ Argument validation errors now name the required arguments (for example `itemComparator is required`) in the `IllegalArgumentException` message.
+* ♻️ `BuildInfo` is now a `final` class.
+* 🔧 Internal cleanup of the sequential detectors; returned changes, order, and positions are unchanged.
+
 == 1.4.0
 
 * ✨ New constructors on all six detectors accept an identity key extractor and match items through hash maps for near-linear detection.
