@@ -141,48 +141,12 @@ final class SequentialMergePlan<T> {
 
     /**
      * Item of the merged list together with its target position in the new list.
+     * Entries are located by reference (never by value equality), because equal entries can repeat.
      *
-     * @param <T> type of items.
+     * @param item   item kept (old item) or inserted (new item).
+     * @param target first position of the item identity in the new list.
+     * @param <T>    type of items.
      */
-    static final class Entry<T> {
-
-        /**
-         * Item kept (old item) or inserted (new item).
-         */
-        private final T item;
-
-        /**
-         * First position of the item identity in the new list.
-         */
-        private final int target;
-
-        /**
-         * Constructor.
-         *
-         * @param item item kept or inserted.
-         * @param target first position of the item identity in the new list.
-         */
-        Entry(final T item, final int target) {
-            this.item = item;
-            this.target = target;
-        }
-
-        /**
-         * Gets the item.
-         *
-         * @return item kept or inserted.
-         */
-        T item() {
-            return item;
-        }
-
-        /**
-         * Gets the target position in the new list.
-         *
-         * @return first position of the item identity in the new list.
-         */
-        int target() {
-            return target;
-        }
+    record Entry<T>(T item, int target) {
     }
 }

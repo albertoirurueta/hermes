@@ -18,33 +18,61 @@ package com.irurueta.hermes;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
+/**
+ * Tests for {@link InsertedListItemChange}.
+ */
 class InsertedListItemChangeTest {
 
+    /**
+     * Position used when the position is irrelevant to the test.
+     */
+    private static final int FIRST_POSITION = 0;
+
+    /**
+     * Position used to verify that positions are preserved.
+     */
+    private static final int POSITION = 1;
+
+    /**
+     * Verifies that a null item is rejected by the constructor.
+     */
     @Test
     void constructor_whenNullItem_throwsIllegalArgumentException() {
-        assertThrows(IllegalArgumentException.class, () -> new InsertedListItemChange<>(null, 0));
+        assertThrows(IllegalArgumentException.class, () -> new InsertedListItemChange<>(null, FIRST_POSITION));
     }
 
+    /**
+     * Verifies that the item given at construction is returned by the accessor.
+     */
     @Test
-    void getNewItem_returnsExpectedValue() {
+    void getNewItem_whenCreated_returnsConstructorItem() {
         final var item = new Object();
-        final var change = new InsertedListItemChange<>(item, 0);
+        final var change = new InsertedListItemChange<>(item, FIRST_POSITION);
 
         assertSame(item, change.getNewItem());
     }
 
+    /**
+     * Verifies that the position given at construction is returned by the accessor.
+     */
     @Test
-    void getNewPosition_returnsExpectedValue() {
-        final var change = new InsertedListItemChange<>(new Object(), 1);
+    void getNewPosition_whenCreated_returnsConstructorPosition() {
+        final var change = new InsertedListItemChange<>(new Object(), POSITION);
 
-        assertEquals(1, change.getNewPosition());
+        assertEquals(POSITION, change.getNewPosition());
     }
 
+    /**
+     * Verifies that the action of an inserted change is INSERTED.
+     */
     @Test
-    void getAction_returnsExpectedValue() {
-        final var change = new InsertedListItemChange<>(new Object(), 1);
+    void getAction_whenCreated_returnsInserted() {
+        final var change = new InsertedListItemChange<>(new Object(), POSITION);
+
         assertEquals(ListItemChangeAction.INSERTED, change.getAction());
     }
 }

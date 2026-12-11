@@ -18,53 +18,91 @@ package com.irurueta.hermes;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
+/**
+ * Tests for {@link MovedListItemChange}.
+ */
 class MovedListItemChangeTest {
 
+    /**
+     * Position used when the position is irrelevant to the test.
+     */
+    private static final int FIRST_POSITION = 0;
+
+    /**
+     * Position used to verify that positions are preserved.
+     */
+    private static final int POSITION = 1;
+
+    /**
+     * Verifies that a null old item is rejected by the constructor.
+     */
     @Test
     void constructor_whenNullOldItem_throwsIllegalArgumentException() {
-        assertThrows(IllegalArgumentException.class, () -> new MovedListItemChange<>(null, new Object(), 0, 0));
+        assertThrows(IllegalArgumentException.class,
+                () -> new MovedListItemChange<>(null, new Object(), FIRST_POSITION, FIRST_POSITION));
     }
 
+    /**
+     * Verifies that a null new item is rejected by the constructor.
+     */
     @Test
     void constructor_whenNullNewItem_throwsIllegalArgumentException() {
-        assertThrows(IllegalArgumentException.class, () -> new MovedListItemChange<>(new Object(), null, 0, 0));
+        assertThrows(IllegalArgumentException.class,
+                () -> new MovedListItemChange<>(new Object(), null, FIRST_POSITION, FIRST_POSITION));
     }
 
+    /**
+     * Verifies that the old item given at construction is returned by the accessor.
+     */
     @Test
-    void getOldItem_returnsExpectedValue() {
+    void getOldItem_whenCreated_returnsConstructorOldItem() {
         final var item = new Object();
-        final var change = new MovedListItemChange<>(item, new Object(), 0, 0);
+        final var change = new MovedListItemChange<>(item, new Object(), FIRST_POSITION, FIRST_POSITION);
 
         assertSame(item, change.getOldItem());
     }
 
+    /**
+     * Verifies that the new item given at construction is returned by the accessor.
+     */
     @Test
-    void getNewItem_returnsExpectedValue() {
+    void getNewItem_whenCreated_returnsConstructorItem() {
         final var item = new Object();
-        final var change = new MovedListItemChange<>(new Object(), item, 0, 0);
+        final var change = new MovedListItemChange<>(new Object(), item, FIRST_POSITION, FIRST_POSITION);
 
         assertSame(item, change.getNewItem());
     }
 
+    /**
+     * Verifies that the old position given at construction is returned by the accessor.
+     */
     @Test
-    void getOldPosition_returnsExpectedValue() {
-        final var change = new MovedListItemChange<>(new Object(), new Object(), 1, 0);
+    void getOldPosition_whenCreated_returnsConstructorOldPosition() {
+        final var change = new MovedListItemChange<>(new Object(), new Object(), POSITION, FIRST_POSITION);
 
-        assertEquals(1, change.getOldPosition());
+        assertEquals(POSITION, change.getOldPosition());
     }
 
+    /**
+     * Verifies that the new position given at construction is returned by the accessor.
+     */
     @Test
-    void getNewPosition_returnsExpectedValue() {
-        final var change = new MovedListItemChange<>(new Object(), new Object(), 0, 1);
+    void getNewPosition_whenCreated_returnsConstructorPosition() {
+        final var change = new MovedListItemChange<>(new Object(), new Object(), FIRST_POSITION, POSITION);
 
-        assertEquals(1, change.getNewPosition());
+        assertEquals(POSITION, change.getNewPosition());
     }
 
+    /**
+     * Verifies that the action of a moved change is MOVED.
+     */
     @Test
-    void getAction_returnsExpectedValue() {
-        final var change = new MovedListItemChange<>(new Object(), new Object(), 0, 1);
+    void getAction_whenCreated_returnsMoved() {
+        final var change = new MovedListItemChange<>(new Object(), new Object(), FIRST_POSITION, POSITION);
 
         assertEquals(ListItemChangeAction.MOVED, change.getAction());
     }

@@ -27,7 +27,7 @@ import java.util.logging.Logger;
 /**
  * Contains build data of this library.
  */
-public class BuildInfo {
+public final class BuildInfo {
 
     /**
      * This class logger.
@@ -152,8 +152,8 @@ public class BuildInfo {
      * @return singleton instance.
      */
     public static synchronized BuildInfo getInstance() {
-        BuildInfo info;
-        if (reference == null || (info = reference.get()) == null) {
+        var info = reference == null ? null : reference.get();
+        if (info == null) {
             info = new BuildInfo();
             reference = new SoftReference<>(info);
         }

@@ -26,7 +26,7 @@ mvn test -Dtest=ListItemChangeDetectorTest
 Run a single test method:
 
 ```bash
-mvn test -Dtest=ListItemChangeDetectorTest#detectChanges_whenItemMoved_reportsMove
+mvn test -Dtest=ListItemChangeDetectorTest#detectChanges_whenSwap_reportsTwoMoves
 ```
 
 Full local verification (package, coverage, javadoc/source jars, Maven site with Checkstyle/SpotBugs/PMD/JaCoCo/
@@ -133,3 +133,22 @@ the `validate` phase in `pom.xml` (captures version, commit, branch, timestamp f
 - Every source and test file starts with the Apache License 2.0 header (`Copyright (C) 2025 Alberto Irurueta Carro
   (alberto@irurueta.com)`), matching the license in the project root. Copy it verbatim from an existing file for any
   new file.
+- Member ordering, in production and test code: constants, fields, constructors (lifecycle methods, in test
+  classes), methods, and nested types last. Within each kind, order from public to private: public, protected,
+  package-private, private. Overloads stay together, placed by the most visible one. In test classes, test methods go
+  before helpers (including `@MethodSource` factories).
+- Type inference: use `var` (`final var`) for locals, except lambdas assigned to locals, uninitialised locals and
+  locals that need a specific supertype.
+- Test names follow `methodBeingTested_whenCondition_expectedResult` (`constructor_when...` for constructors, e.g.
+  `detectChanges_whenSwap_reportsTwoMoves`). Never group several
+  classes into one test class, except in cross-cutting suites such as the `*DifferentialTest` classes. Public classes
+  with behavior have their own test class; package-private ones may be covered through the classes that use them.
+- Test sources carry Javadoc too: on the class, every test (one sentence with scenario and outcome), field, constant,
+  helper and nested type. Checkstyle and PMD analyse main sources only, so these rules bind test sources by review.
+- Other rules: no redundant `this.`, records for plain value holders,
+  `final` for classes not designed for extension, messages in thrown exceptions (naming the invalid argument),
+  `getFirst()`/`getLast()` and `toList()` where applicable, and named constants for repeated or non-obvious literals.
+- Performance: do not use streams in code that runs once per item (detectors, hooks, matchers and engines). Use plain
+  loops, with a comment saying why, even where the skill prefers stream predicates.
+- Details live in `.claude/skills/iru-java-code-one-task/reference/`. Where it differs from this file, `CLAUDE.md`
+  takes precedence (for example, no `final` on try-with-resources variables or on parameters of abstract methods).

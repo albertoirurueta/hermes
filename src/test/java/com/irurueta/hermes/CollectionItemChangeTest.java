@@ -21,15 +21,24 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+/**
+ * Tests for {@link CollectionItemChange}.
+ */
 class CollectionItemChangeTest {
 
+    /**
+     * Verifies that a null action is rejected by the constructor.
+     */
     @Test
-    void constructor_whenNull_throwsIllegalArgumentException() {
+    void constructor_whenNullAction_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> new CollectionItemChange(null));
     }
 
+    /**
+     * Verifies that the action given at construction is returned by the accessor.
+     */
     @Test
-    void getAction__returnsExpectedValue() {
+    void getAction_whenCreated_returnsInserted() {
         final var change = new CollectionItemChange(CollectionItemChangeAction.INSERTED);
 
         assertEquals(CollectionItemChangeAction.INSERTED, change.getAction());

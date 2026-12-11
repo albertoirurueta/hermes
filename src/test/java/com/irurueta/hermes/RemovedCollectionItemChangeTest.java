@@ -18,25 +18,39 @@ package com.irurueta.hermes;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
+/**
+ * Tests for {@link RemovedCollectionItemChange}.
+ */
 class RemovedCollectionItemChangeTest {
 
+    /**
+     * Verifies that a null item is rejected by the constructor.
+     */
     @Test
-    void constructor_whenNull_throwsIllegalArgumentException() {
+    void constructor_whenNullItem_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> new RemovedCollectionItemChange<>(null));
     }
 
+    /**
+     * Verifies that the item given at construction is returned by the accessor.
+     */
     @Test
-    void getOldItem_returnsExpectedValue() {
+    void getOldItem_whenCreated_returnsConstructorItem() {
         final var item = new Object();
         final var change = new RemovedCollectionItemChange<>(item);
 
         assertSame(item, change.getOldItem());
     }
 
+    /**
+     * Verifies that the action of a removed change is REMOVED.
+     */
     @Test
-    void getAction_returnsExpectedValue() {
+    void getAction_whenCreated_returnsRemoved() {
         final var change = new RemovedCollectionItemChange<>(new Object());
 
         assertEquals(CollectionItemChangeAction.REMOVED, change.getAction());

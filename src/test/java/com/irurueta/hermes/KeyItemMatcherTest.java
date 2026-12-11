@@ -35,29 +35,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class KeyItemMatcherTest {
 
     /**
-     * Creates the matcher under test for items identified by their id.
-     *
-     * @return matcher.
-     */
-    private static ItemMatcher<RandomListScenarios.Item> matcher() {
-        return new KeyItemMatcher<>(RandomListScenarios.Item::id);
-    }
-
-    /**
-     * Creates items with the given ids.
-     *
-     * @param ids ids.
-     * @return items.
-     */
-    private static List<RandomListScenarios.Item> items(final int... ids) {
-        final var result = new ArrayList<RandomListScenarios.Item>();
-        for (final var id : ids) {
-            result.add(new RandomListScenarios.Item(id, "c" + id));
-        }
-        return result;
-    }
-
-    /**
      * Verifies that a null argument is rejected.
      */
     @Test
@@ -271,6 +248,29 @@ class KeyItemMatcherTest {
                 assertSameMatching(expected, actual);
             }
         }
+    }
+
+    /**
+     * Creates the matcher under test for items identified by their id.
+     *
+     * @return matcher.
+     */
+    private static ItemMatcher<RandomListScenarios.Item> matcher() {
+        return new KeyItemMatcher<>(RandomListScenarios.Item::id);
+    }
+
+    /**
+     * Creates items with the given ids.
+     *
+     * @param ids ids.
+     * @return items.
+     */
+    private static List<RandomListScenarios.Item> items(final int... ids) {
+        final var result = new ArrayList<RandomListScenarios.Item>();
+        for (final var id : ids) {
+            result.add(new RandomListScenarios.Item(id, "c" + id));
+        }
+        return result;
     }
 
     /**

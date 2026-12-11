@@ -30,41 +30,10 @@ final class DetectorScenarios {
      */
     private static final int LARGE_SIZE = 255;
 
-    private DetectorScenarios() {
-    }
-
     /**
-     * Comparable counterpart of {@link RandomListScenarios.Item}: identity is the id, content is the text.
+     * Constructor.
      */
-    static final class ComparableScenarioItem implements ComparableItem<ComparableScenarioItem> {
-
-        private final int id;
-
-        private final String content;
-
-        ComparableScenarioItem(final int id, final String content) {
-            this.id = id;
-            this.content = content;
-        }
-
-        @Override
-        public boolean equals(final Object other) {
-            return other instanceof ComparableScenarioItem item && item.id == id;
-        }
-
-        @Override
-        public int hashCode() {
-            return Integer.hashCode(id);
-        }
-
-        @Override
-        public boolean equalContent(final ComparableScenarioItem other) {
-            return Objects.equals(content, other.content);
-        }
-
-        int id() {
-            return id;
-        }
+    private DetectorScenarios() {
     }
 
     /**
@@ -102,6 +71,13 @@ final class DetectorScenarios {
         return result;
     }
 
+    /**
+     * Builds the scenario configurations for a given list size.
+     *
+     * @param size size of the old list.
+     * @param withDuplicates true to include configurations with duplicate identities.
+     * @return configurations.
+     */
     private static List<RandomListScenarios.Config> configs(final int size, final boolean withDuplicates) {
         final var configs = new ArrayList<RandomListScenarios.Config>();
         // unchanged, content only, mixed, shuffled, reversed-like heavy shuffle, mostly changed, all removed
@@ -121,5 +97,73 @@ final class DetectorScenarios {
                     .withDuplicates(0.2, 0.2));
         }
         return configs;
+    }
+
+    /**
+     * Comparable counterpart of {@link RandomListScenarios.Item}: identity is the id, content is the text.
+     */
+    static final class ComparableScenarioItem implements ComparableItem<ComparableScenarioItem> {
+
+        /**
+         * Identity of the item.
+         */
+        private final int id;
+
+        /**
+         * Content of the item.
+         */
+        private final String content;
+
+        /**
+         * Constructor.
+         *
+         * @param id identity of the item.
+         * @param content content of the item.
+         */
+        ComparableScenarioItem(final int id, final String content) {
+            this.id = id;
+            this.content = content;
+        }
+
+        /**
+         * Determines whether another object is an item having the same identity.
+         *
+         * @param other object to compare to.
+         * @return true if the other object is an item with the same id.
+         */
+        @Override
+        public boolean equals(final Object other) {
+            return other instanceof ComparableScenarioItem item && item.id == id;
+        }
+
+        /**
+         * Computes the hash code, which depends only on the identity.
+         *
+         * @return hash code.
+         */
+        @Override
+        public int hashCode() {
+            return Integer.hashCode(id);
+        }
+
+        /**
+         * Determines whether another item has the same content.
+         *
+         * @param other item to compare to.
+         * @return true if both contents are equal.
+         */
+        @Override
+        public boolean equalContent(final ComparableScenarioItem other) {
+            return Objects.equals(content, other.content);
+        }
+
+        /**
+         * Gets the identity of the item.
+         *
+         * @return identity of the item.
+         */
+        int id() {
+            return id;
+        }
     }
 }

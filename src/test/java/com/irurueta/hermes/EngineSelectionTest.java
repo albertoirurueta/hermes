@@ -26,9 +26,7 @@ import java.util.List;
 import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests which engine each detector uses: key extractor detectors never consult the identity comparator, subclasses
@@ -36,17 +34,29 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class EngineSelectionTest {
 
+    /**
+     * Identity comparator by item id.
+     */
     private static final ItemComparator<Item> BY_ID = (a, b) -> a.id() == b.id();
 
+    /**
+     * Identity comparator which fails if consulted.
+     */
     private static final ItemComparator<Item> FAILING = (a, b) -> {
         throw new AssertionError("identity comparator must not be consulted");
     };
 
+    /**
+     * Content comparator by item content.
+     */
     private static final ItemContentComparator<Item> BY_CONTENT =
             (a, b) -> Objects.equals(a.content(), b.content());
 
+    /**
+     * Checks that a keyed sequential detector with duplicate survivors never consults the comparator and matches the reference.
+     */
     @Test
-    void sequentialKeyDetector_whenDuplicateSurvivors_neverConsultsComparatorAndMatchesReference() {
+    void detectChanges_whenSequentialKeyDetectorHasDuplicateSurvivors_neverConsultsComparatorAndMatchesReference() {
         final var reference = new ReferenceSequentialListItemChangeDetector<>(BY_ID, BY_CONTENT);
         final var keyed = new SequentialListItemChangeDetector<>(FAILING, BY_CONTENT, Item::id);
 
@@ -57,8 +67,11 @@ class EngineSelectionTest {
                 keyed.detectChanges(newItems, oldItems));
     }
 
+    /**
+     * Checks that keyed sequential detectors never consult the comparator on random scenarios with duplicates.
+     */
     @Test
-    void sequentialKeyDetectors_whenRandomScenariosWithDuplicates_neverConsultComparator() {
+    void detectChanges_whenRandomScenariosWithDuplicates_neverConsultsComparator() {
         final var reference = new ReferenceSequentialListItemChangeDetector<>(BY_ID, BY_CONTENT);
         final var keyed = new SequentialListItemChangeDetector<>(FAILING, BY_CONTENT, Item::id);
 
@@ -68,8 +81,11 @@ class EngineSelectionTest {
         }
     }
 
+    /**
+     * Checks that subclasses without overridden hooks keep the key-based optimized engine.
+     */
     @Test
-    void subclassWithoutOverriddenHooks_keepsOptimizedEngine() {
+    void detectChanges_whenSubclassWithoutOverriddenHooks_keepsOptimizedEngine() {
         final var oldItems = List.of(new Item(1, "a"), new Item(2, "b"));
         final var newItems = List.of(new Item(2, "b"), new Item(1, "z"));
 
@@ -87,8 +103,11 @@ class EngineSelectionTest {
         assertEquals(1, collection.detectChanges(newItems, oldItems).size());
     }
 
+    /**
+     * Checks that a subclass overriding an identity hook uses the hook-driven engine and consults the comparator.
+     */
     @Test
-    void subclassOverridingIdentityHook_usesHookDrivenEngine() {
+    void detectChanges_whenSubclassOverridesIdentityHook_usesHookDrivenEngine() {
         final var oldItems = List.of(new Item(1, "a"));
         final var newItems = List.of(new Item(1, "a"));
         final var detector = new ListItemChangeDetector<>(FAILING, BY_CONTENT, Item::id) {
@@ -102,47 +121,14 @@ class EngineSelectionTest {
         assertThrows(AssertionError.class, () -> detector.detectChanges(newItems, oldItems));
     }
 
+    /**
+     * Checks that comparable detectors reject an old list containing a null item.
+     */
     @Test
-    void overridesIdentityHooks_distinguishesOverridingSubclasses() {
-        final var plain = new ListItemChangeDetector<>(BY_ID, BY_CONTENT);
-        final var anonymous = new ListItemChangeDetector<>(BY_ID, BY_CONTENT) { };
-        final var contentOnly = new ListItemChangeDetector<>(BY_ID, BY_CONTENT) {
-            @Override
-            protected boolean hasContentChanged(final Item newItem, final Item oldItem) {
-                return false;
-            }
-        };
-        final var notContains = new ListItemChangeDetector<>(BY_ID, BY_CONTENT) {
-            @Override
-            protected boolean notContains(final List<Item> items, final Item item) {
-                return true;
-            }
-        };
-
-        assertFalse(HookOverrides.overridesIdentityHooks(plain.getClass(), ListItemChangeDetector.class));
-        assertFalse(HookOverrides.overridesIdentityHooks(anonymous.getClass(), ListItemChangeDetector.class));
-        assertFalse(HookOverrides.overridesIdentityHooks(contentOnly.getClass(), ListItemChangeDetector.class));
-        assertTrue(HookOverrides.overridesIdentityHooks(notContains.getClass(), ListItemChangeDetector.class));
-    }
-
-    @Test
-    void keyHooks_compareItemsByKeyIncludingNullKeys() {
-        final var hooks = new KeyHooks<Item>(Item::content);
-        final var items = List.of(new Item(1, "a"), new Item(2, null), new Item(3, "a"));
-
-        assertEquals(0, hooks.indexOf(items, new Item(9, "a")));
-        assertEquals(1, hooks.indexOf(items, new Item(9, null)));
-        assertEquals(-1, hooks.indexOf(items, new Item(9, "b")));
-        assertFalse(hooks.notContains(items, new Item(9, null)));
-        assertTrue(hooks.notContains(items, new Item(9, "b")));
-        assertThrows(IllegalArgumentException.class, () -> new KeyHooks<Item>(null));
-    }
-
-    @Test
-    void comparableDetectors_whenOldListHasNullItem_throwIllegalArgumentExceptionAsBefore() {
+    void detectChanges_whenOldListHasNullItem_throwsIllegalArgumentException() {
         final var item = new ComparableScenarioItem(1, "a");
-        final List<ComparableScenarioItem> oldItems = new ArrayList<>(Arrays.asList(null, item));
-        final List<ComparableScenarioItem> newItems = List.of(item);
+        final var oldItems = new ArrayList<>(Arrays.asList(null, item));
+        final var newItems = List.of(item);
 
         assertThrows(IllegalArgumentException.class,
                 () -> new ComparableListItemChangeDetector<ComparableScenarioItem>().detectChanges(newItems, oldItems));
@@ -152,21 +138,5 @@ class EngineSelectionTest {
         assertThrows(IllegalArgumentException.class,
                 () -> new ComparableCollectionItemChangeDetector<ComparableScenarioItem>()
                         .detectChanges(newItems, oldItems));
-    }
-
-    @Test
-    void move_whenKnownPosition_behavesLikeRemoveAndInsertInBothSequences() {
-        final var nodes = List.of(new Object(), new Object(), new Object(), new Object());
-        final List<MovableSequence<Object>> sequences =
-                List.of(new ArrayListMovableSequence<>(nodes), new TreapMovableSequence<>(nodes));
-
-        for (final var sequence : sequences) {
-            sequence.move(nodes.get(0), 0, 3);
-            sequence.move(nodes.get(2), 1, 0);
-
-            assertEquals(List.of(nodes.get(2), nodes.get(1), nodes.get(3), nodes.get(0)), sequence.toList());
-            assertThrows(IllegalArgumentException.class, () -> sequence.move(nodes.get(0), 0, 1));
-            assertThrows(IllegalArgumentException.class, () -> sequence.move(nodes.get(0), 3, 4));
-        }
     }
 }

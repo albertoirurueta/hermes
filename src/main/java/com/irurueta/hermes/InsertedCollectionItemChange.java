@@ -37,7 +37,7 @@ public class InsertedCollectionItemChange<T> extends CollectionItemChange {
     public InsertedCollectionItemChange(final T newItem) {
         super(CollectionItemChangeAction.INSERTED);
         if (newItem == null) {
-            throw new IllegalArgumentException();
+            throw new IllegalArgumentException("newItem is required");
         }
 
         this.newItem = newItem;

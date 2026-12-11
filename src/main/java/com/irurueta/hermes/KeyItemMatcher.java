@@ -41,6 +41,12 @@ final class KeyItemMatcher<T> implements ItemMatcher<T> {
     private static final int NO_MATCH = -1;
 
     /**
+     * Factor applied to the number of keys to obtain the initial capacity of the first-index map, so that it
+     * does not need to be resized while being filled.
+     */
+    private static final int MAP_CAPACITY_FACTOR = 2;
+
+    /**
      * Function extracting the identity key of an item.
      */
     private final Function<? super T, ?> identityKey;
@@ -192,7 +198,7 @@ final class KeyItemMatcher<T> implements ItemMatcher<T> {
      * @return first-index map.
      */
     private static Map<Object, Integer> firstIndices(final Object[] keys) {
-        final var result = new HashMap<Object, Integer>(keys.length * 2);
+        final var result = new HashMap<Object, Integer>(keys.length * MAP_CAPACITY_FACTOR);
         for (var i = 0; i < keys.length; i++) {
             result.putIfAbsent(keys[i], i);
         }

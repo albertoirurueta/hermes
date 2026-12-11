@@ -43,7 +43,7 @@ public class UpdatedCollectionItemChange<T> extends CollectionItemChange {
     public UpdatedCollectionItemChange(final T oldItem, final T newItem) {
         super(CollectionItemChangeAction.UPDATED);
         if (oldItem == null || newItem == null) {
-            throw new IllegalArgumentException();
+            throw new IllegalArgumentException("oldItem and newItem are required");
         }
 
         this.oldItem = oldItem;

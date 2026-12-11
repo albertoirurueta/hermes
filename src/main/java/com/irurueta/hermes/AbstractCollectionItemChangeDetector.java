@@ -37,7 +37,7 @@ public abstract class AbstractCollectionItemChangeDetector<T> {
      */
     public Collection<CollectionItemChange> detectChanges(final Collection<T> newItems, final Collection<T> oldItems) {
         if (oldItems == null || newItems == null) {
-            throw new IllegalArgumentException();
+            throw new IllegalArgumentException("newItems and oldItems are required");
         }
 
         final var newCopy = new ArrayList<>(newItems);

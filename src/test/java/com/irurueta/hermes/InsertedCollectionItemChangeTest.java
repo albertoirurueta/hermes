@@ -18,26 +18,41 @@ package com.irurueta.hermes;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
+/**
+ * Tests for {@link InsertedCollectionItemChange}.
+ */
 class InsertedCollectionItemChangeTest {
 
+    /**
+     * Verifies that a null item is rejected by the constructor.
+     */
     @Test
-    void constructor_whenNull_throwsIllegalArgumentException() {
+    void constructor_whenNullItem_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> new InsertedCollectionItemChange<>(null));
     }
 
+    /**
+     * Verifies that the item given at construction is returned by the accessor.
+     */
     @Test
-    void getNewItem_returnsExpectedValue() {
+    void getNewItem_whenCreated_returnsConstructorItem() {
         final var item = new Object();
         final var change = new InsertedCollectionItemChange<>(item);
 
         assertSame(item, change.getNewItem());
     }
 
+    /**
+     * Verifies that the action of an inserted change is INSERTED.
+     */
     @Test
-    void getAction_returnsExpectedValue() {
+    void getAction_whenCreated_returnsInserted() {
         final var change = new InsertedCollectionItemChange<>(new Object());
+
         assertEquals(CollectionItemChangeAction.INSERTED, change.getAction());
     }
 }

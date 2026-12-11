@@ -61,7 +61,13 @@ public class CollectionDetectorBenchmark {
     @Param({"REFERENCE", "PREDICATE", "KEY"})
     public BenchmarkData.Variant variant;
 
+    /**
+     * Detector under measurement.
+     */
     private BiFunction<List<BenchmarkData.Item>, List<BenchmarkData.Item>, Object> detector;
+    /**
+     * Old and new lists to compare.
+     */
     private BenchmarkData.Scenario scenario;
 
     /**
