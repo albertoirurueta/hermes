@@ -29,6 +29,16 @@ import java.util.function.Function;
 public class SequentialListItemChangeDetector<T> extends AbstractSequentialListItemChangeDetector<T> {
 
     /**
+     * Name of the item comparator argument, used in exception messages.
+     */
+    private static final String ITEM_COMPARATOR = "itemComparator";
+
+    /**
+     * Name of the item content comparator argument, used in exception messages.
+     */
+    private static final String ITEM_CONTENT_COMPARATOR = "itemContentComparator";
+
+    /**
      * Comparator to determine whether two items are equal (e.g., by their id).
      */
     private final ItemComparator<T> itemComparator;
@@ -59,10 +69,10 @@ public class SequentialListItemChangeDetector<T> extends AbstractSequentialListI
      */
     public SequentialListItemChangeDetector(final ItemComparator<T> itemComparator,
                                             final ItemContentComparator<T> itemContentComparator) {
-        this.itemComparator = Arguments.require(itemComparator);
-        this.itemContentComparator = Arguments.require(itemContentComparator);
-        this.matcher = new PredicateItemMatcher<>(itemComparator);
-        this.keyFallback = null;
+        this.itemComparator = Arguments.require(itemComparator, ITEM_COMPARATOR);
+        this.itemContentComparator = Arguments.require(itemContentComparator, ITEM_CONTENT_COMPARATOR);
+        matcher = new PredicateItemMatcher<>(itemComparator);
+        keyFallback = null;
     }
 
     /**
@@ -80,11 +90,11 @@ public class SequentialListItemChangeDetector<T> extends AbstractSequentialListI
     public SequentialListItemChangeDetector(final ItemComparator<T> itemComparator,
                                             final ItemContentComparator<T> itemContentComparator,
                                             final Function<? super T, ?> identityKey) {
-        this.itemComparator = Arguments.require(itemComparator);
-        this.itemContentComparator = Arguments.require(itemContentComparator);
-        this.matcher = new KeyItemMatcher<>(identityKey);
+        this.itemComparator = Arguments.require(itemComparator, ITEM_COMPARATOR);
+        this.itemContentComparator = Arguments.require(itemContentComparator, ITEM_CONTENT_COMPARATOR);
+        matcher = new KeyItemMatcher<>(identityKey);
         final var keyHooks = new KeyHooks<T>(identityKey);
-        this.keyFallback = new HookDrivenSequentialListEngine<>(this::hasContentChanged, keyHooks::notContains,
+        keyFallback = new HookDrivenSequentialListEngine<>(this::hasContentChanged, keyHooks::notContains,
                 keyHooks::indexOf);
     }
 
@@ -109,12 +119,7 @@ public class SequentialListItemChangeDetector<T> extends AbstractSequentialListI
      */
     @Override
     protected boolean notContains(final List<T> items, final T item) {
-        for (final var other : items) {
-            if (itemComparator.equals(other, item)) {
-                return false;
-            }
-        }
-        return true;
+        return items.stream().noneMatch(other -> itemComparator.equals(other, item));
     }
 
     /**

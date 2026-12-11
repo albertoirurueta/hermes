@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Argument validation errors now say which argument is invalid.
+
 ## [1.4.0] - 2026-11-30
 
 ### Added

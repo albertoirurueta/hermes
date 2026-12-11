@@ -37,53 +37,10 @@ public final class BenchmarkData {
      */
     private static final long SEED = 12345L;
 
+    /**
+     * Constructor to prevent instantiation.
+     */
     private BenchmarkData() {
-    }
-
-    /**
-     * Benchmark item.
-     *
-     * @param id      identity of the item.
-     * @param version content version of the item.
-     */
-    public record Item(int id, int version) {
-    }
-
-    /**
-     * Change profile describing how the new list differs from the old one.
-     */
-    public enum Profile {
-        /** Both lists are equal. */
-        UNCHANGED,
-        /** About 1% of items updated, removed or inserted. */
-        ONE_PERCENT,
-        /** Half of items updated, a quarter removed and a quarter inserted, in shuffled order. */
-        HEAVY,
-        /** Same items in reversed order. */
-        REVERSED,
-        /** Both lists contain repeated identities. */
-        DUPLICATES
-    }
-
-    /**
-     * Detector implementation variant.
-     */
-    public enum Variant {
-        /** Copy of the original implementation (oracle). */
-        REFERENCE,
-        /** Optimized implementation using the built-in identity predicate. */
-        PREDICATE,
-        /** Optimized implementation using a key extractor. */
-        KEY
-    }
-
-    /**
-     * Old and new lists of a scenario.
-     *
-     * @param oldItems old version.
-     * @param newItems new version.
-     */
-    public record Scenario(List<Item> oldItems, List<Item> newItems) {
     }
 
     /**
@@ -112,24 +69,6 @@ public final class BenchmarkData {
             }
         }
         return new Scenario(oldItems, newItems);
-    }
-
-    /**
-     * Updates, removes and inserts items in place.
-     */
-    private static void mutate(final List<Item> items, final int size, final int updates, final Random random) {
-        final var removals = Math.max(1, updates / 2);
-        for (var i = 0; i < updates && !items.isEmpty(); i++) {
-            final var index = random.nextInt(items.size());
-            final var item = items.get(index);
-            items.set(index, new Item(item.id(), item.version() + 1));
-        }
-        for (var i = 0; i < removals && !items.isEmpty(); i++) {
-            items.remove(random.nextInt(items.size()));
-        }
-        for (var i = 0; i < removals; i++) {
-            items.add(random.nextInt(items.size() + 1), new Item(size + i, 0));
-        }
     }
 
     /**
@@ -217,5 +156,74 @@ public final class BenchmarkData {
                 yield d::detectChanges;
             }
         };
+    }
+
+    /**
+     * Updates, removes and inserts items in place.
+     *
+     * @param items   list to modify.
+     * @param size    number of items of the original list, used to generate new ids.
+     * @param updates number of items to update; half of it (at least one) is removed and inserted.
+     * @param random  random generator.
+     */
+    private static void mutate(final List<Item> items, final int size, final int updates, final Random random) {
+        final var removals = Math.max(1, updates / 2);
+        for (var i = 0; i < updates && !items.isEmpty(); i++) {
+            final var index = random.nextInt(items.size());
+            final var item = items.get(index);
+            items.set(index, new Item(item.id(), item.version() + 1));
+        }
+        for (var i = 0; i < removals && !items.isEmpty(); i++) {
+            items.remove(random.nextInt(items.size()));
+        }
+        for (var i = 0; i < removals; i++) {
+            items.add(random.nextInt(items.size() + 1), new Item(size + i, 0));
+        }
+    }
+
+    /**
+     * Benchmark item.
+     *
+     * @param id      identity of the item.
+     * @param version content version of the item.
+     */
+    public record Item(int id, int version) {
+    }
+
+    /**
+     * Change profile describing how the new list differs from the old one.
+     */
+    public enum Profile {
+        /** Both lists are equal. */
+        UNCHANGED,
+        /** About 1% of items updated, removed or inserted. */
+        ONE_PERCENT,
+        /** Half of items updated, a quarter removed and a quarter inserted, in shuffled order. */
+        HEAVY,
+        /** Same items in reversed order. */
+        REVERSED,
+        /** Both lists contain repeated identities. */
+        DUPLICATES
+    }
+
+    /**
+     * Detector implementation variant.
+     */
+    public enum Variant {
+        /** Copy of the original implementation (oracle). */
+        REFERENCE,
+        /** Optimized implementation using the built-in identity predicate. */
+        PREDICATE,
+        /** Optimized implementation using a key extractor. */
+        KEY
+    }
+
+    /**
+     * Old and new lists of a scenario.
+     *
+     * @param oldItems old version.
+     * @param newItems new version.
+     */
+    public record Scenario(List<Item> oldItems, List<Item> newItems) {
     }
 }

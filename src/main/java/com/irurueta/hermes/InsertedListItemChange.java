@@ -43,7 +43,7 @@ public class InsertedListItemChange<T> extends ListItemChange {
     public InsertedListItemChange(final T newItem, final int newPosition) {
         super(ListItemChangeAction.INSERTED);
         if (newItem == null) {
-            throw new IllegalArgumentException();
+            throw new IllegalArgumentException("newItem is required");
         }
 
         this.newItem = newItem;

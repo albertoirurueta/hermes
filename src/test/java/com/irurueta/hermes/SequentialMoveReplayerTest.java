@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -30,29 +29,38 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  */
 class SequentialMoveReplayerTest {
 
+    /**
+     * Identity comparator using the first character of each item.
+     */
     private static final ItemComparator<String> BY_FIRST_CHAR = (a, b) -> a.charAt(0) == b.charAt(0);
 
+    /**
+     * Content comparator using value equality.
+     */
     private static final ItemContentComparator<String> BY_VALUE = String::equals;
 
-    private static List<MovedListItemChange<String>> replay(final List<String> newItems, final List<String> oldItems) {
-        final var matching = new PredicateItemMatcher<>(BY_FIRST_CHAR).match(newItems, oldItems, true);
-        final var plan = new SequentialMergePlan<>(matching, newItems, oldItems);
-        return new SequentialMoveReplayer<String>().replay(plan.merged(), newItems);
-    }
-
+    /**
+     * Verifies that null arguments are rejected.
+     */
     @Test
-    void replay_whenNullArguments_throwIllegalArgumentException() {
+    void replay_whenNullArguments_throwsIllegalArgumentException() {
         final var replayer = new SequentialMoveReplayer<String>();
 
         assertThrows(IllegalArgumentException.class, () -> replayer.replay(null, List.of()));
         assertThrows(IllegalArgumentException.class, () -> replayer.replay(List.of(), null));
     }
 
+    /**
+     * Verifies that no moves are returned when the order is unchanged.
+     */
     @Test
     void replay_whenSameOrder_returnsNoMoves() {
         assertEquals(0, replay(List.of("A", "B", "C"), List.of("A", "B", "C")).size());
     }
 
+    /**
+     * Verifies that moving the last item to the front reports the same moves as the reference detector.
+     */
     @Test
     void replay_whenLastItemMovedToFront_reportsCascadingMoves() {
         final var oldItems = List.of("A", "B", "C", "D");
@@ -66,6 +74,9 @@ class SequentialMoveReplayerTest {
         ChangeAssertions.assertListChangesEqual(expected, new ArrayList<ListItemChange>(moves));
     }
 
+    /**
+     * Verifies that an item targeting the last position is moved to the end.
+     */
     @Test
     void replay_whenTargetIsLastPosition_movesItemToEnd() {
         final var oldItems = List.of("A", "B", "C");
@@ -76,9 +87,12 @@ class SequentialMoveReplayerTest {
         final var expected = new ReferenceSequentialListItemChangeDetector<>(BY_FIRST_CHAR, BY_VALUE)
                 .detectChanges(newItems, oldItems);
         ChangeAssertions.assertListChangesEqual(expected, new ArrayList<ListItemChange>(moves));
-        assertEquals(2, moves.get(0).getNewPosition());
+        assertEquals(2, moves.getFirst().getNewPosition());
     }
 
+    /**
+     * Verifies that a target beyond the merged size is ignored.
+     */
     @Test
     void replay_whenTargetBeyondMergedSize_isIgnored() {
         // identity B is repeated in the new list, so A has target 3, which is outside of the merged list (size 2)
@@ -88,12 +102,15 @@ class SequentialMoveReplayerTest {
         final var moves = replay(newItems, oldItems);
 
         assertEquals(1, moves.size());
-        assertSame(oldItems.get(1), moves.get(0).getOldItem());
-        assertSame(newItems.get(0), moves.get(0).getNewItem());
-        assertEquals(1, moves.get(0).getOldPosition());
-        assertEquals(0, moves.get(0).getNewPosition());
+        assertSame(oldItems.get(1), moves.getFirst().getOldItem());
+        assertSame(newItems.getFirst(), moves.getFirst().getNewItem());
+        assertEquals(1, moves.getFirst().getOldPosition());
+        assertEquals(0, moves.getFirst().getNewPosition());
     }
 
+    /**
+     * Verifies that large lists, handled with the treap sequence, match the reference detector.
+     */
     @Test
     void detectChanges_whenLargeLists_matchesReferenceUsingTreapSequence() {
         final var configs = List.of(
@@ -116,11 +133,27 @@ class SequentialMoveReplayerTest {
         }
     }
 
+    /**
+     * Verifies that the returned changes have the moved action.
+     */
     @Test
-    void replay_resultTypesAreMoves() {
+    void replay_whenItemsReordered_returnsMovedActions() {
         final var moves = replay(List.of("B", "A"), List.of("A", "B"));
 
         assertEquals(List.of(ListItemChangeAction.MOVED),
-                moves.stream().limit(1).map(ListItemChange::getAction).collect(Collectors.toList()));
+                moves.stream().limit(1).map(ListItemChange::getAction).toList());
+    }
+
+    /**
+     * Replays the moves needed to transform the old list into the new one.
+     *
+     * @param newItems new items.
+     * @param oldItems old items.
+     * @return moves.
+     */
+    private static List<MovedListItemChange<String>> replay(final List<String> newItems, final List<String> oldItems) {
+        final var matching = new PredicateItemMatcher<>(BY_FIRST_CHAR).match(newItems, oldItems, true);
+        final var plan = new SequentialMergePlan<>(matching, newItems, oldItems);
+        return new SequentialMoveReplayer<String>().replay(plan.merged(), newItems);
     }
 }

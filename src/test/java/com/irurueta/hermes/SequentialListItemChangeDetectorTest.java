@@ -24,38 +24,59 @@ import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Tests {@link SequentialListItemChangeDetector} using custom comparators.
+ */
 class SequentialListItemChangeDetectorTest {
 
+    /**
+     * Detector under test, comparing identity by id and content by content.
+     */
     private final SequentialListItemChangeDetector<Item> detector = new SequentialListItemChangeDetector<>(
             (item1, item2) -> item1.id() == item2.id(),
             (item1, item2) -> Objects.equals(item1.content(), item2.content()));
 
+    /**
+     * Verifies that a null identity comparator is rejected with an IllegalArgumentException.
+     */
     @Test
     void constructor_whenNullComparator_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> new SequentialListItemChangeDetector<Item>(
                 null, (item1, item2) -> Objects.equals(item1.content(), item2.content())));
     }
 
+    /**
+     * Verifies that a null content comparator is rejected with an IllegalArgumentException.
+     */
     @Test
     void constructor_whenNullContentComparator_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> new SequentialListItemChangeDetector<Item>(
                 (item1, item2) -> item1.id() == item2.id(), null));
     }
 
+    /**
+     * Verifies that detecting changes with null new items throws an IllegalArgumentException.
+     */
     @Test
-    void detectChange_whenNullNewItems_throwsIllegalArgumentException() {
+    void detectChanges_whenNullNewItems_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> detector.detectChanges(null,
                 Collections.emptyList()));
     }
 
+    /**
+     * Verifies that detecting changes with null old items throws an IllegalArgumentException.
+     */
     @Test
-    void detectChange_whenNullOldItems_throwsIllegalArgumentException() {
+    void detectChanges_whenNullOldItems_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> detector.detectChanges(Collections.emptyList(),
                 null));
     }
 
+    /**
+     * Verifies that two empty lists produce no changes.
+     */
     @Test
-    void detectChange_whenEmpty_returnsEmpty() {
+    void detectChanges_whenEmpty_returnsEmpty() {
         final var oldlist = Collections.<Item>emptyList();
         final var newList = Collections.<Item>emptyList();
 
@@ -64,8 +85,11 @@ class SequentialListItemChangeDetectorTest {
         assertTrue(changes.isEmpty());
     }
 
+    /**
+     * Verifies that identical lists produce no changes.
+     */
     @Test
-    void detectChange_whenEqualLists_returnsEmpty() {
+    void detectChanges_whenEqualLists_returnsEmpty() {
         final var list = List.of(new Item(1, "item1"));
 
         final var changes = detector.detectChanges(list, list);
@@ -73,8 +97,11 @@ class SequentialListItemChangeDetectorTest {
         assertTrue(changes.isEmpty());
     }
 
+/**
+     * Detects a single insertion into an empty list and reports one inserted change at position 0.
+     */
     @Test
-    void detectChanges_whenInsert_returnsExpectedResult() {
+    void detectChanges_whenInsert_reportsInsert() {
         final var oldList = Collections.<Item>emptyList();
         final var item = new Item(1, "item1");
         final var newList = List.of(item);
@@ -82,15 +109,18 @@ class SequentialListItemChangeDetectorTest {
         final var changes = detector.detectChanges(newList, oldList);
 
         assertEquals(1, changes.size());
-        final var change = changes.get(0);
+        final var change = changes.getFirst();
         assertEquals(ListItemChangeAction.INSERTED, change.getAction());
         final var insertedChange = assertInstanceOf(InsertedListItemChange.class, change);
         assertSame(item, insertedChange.getNewItem());
         assertEquals(0, insertedChange.getNewPosition());
     }
 
+/**
+     * Detects an item inserted at the beginning and reports only the insertion, since no move is needed.
+     */
     @Test
-    void detectChanges_whenInsertAtBeginning_returnsExpectedResult() {
+    void detectChanges_whenInsertAtBeginning_reportsOnlyInsert() {
         final var item1 = new Item(1, "item1");
         final var item2 = new Item(2, "item2");
         final var oldList = List.of(item1);
@@ -99,15 +129,18 @@ class SequentialListItemChangeDetectorTest {
         final var changes = detector.detectChanges(newList, oldList);
 
         assertEquals(1, changes.size());
-        final var change = changes.get(0);
+        final var change = changes.getFirst();
         assertEquals(ListItemChangeAction.INSERTED, change.getAction());
         final var insertedChange = assertInstanceOf(InsertedListItemChange.class, change);
         assertSame(item2, insertedChange.getNewItem());
         assertEquals(0, insertedChange.getNewPosition());
     }
 
+/**
+     * Detects an item inserted at the end and reports one inserted change at the last position.
+     */
     @Test
-    void detectChanges_whenInsertAtEnd_returnsExpectedResult() {
+    void detectChanges_whenInsertAtEnd_reportsInsert() {
         final var item1 = new Item(1, "item1");
         final var item2 = new Item(2, "item2");
         final var oldList = List.of(item1);
@@ -116,15 +149,18 @@ class SequentialListItemChangeDetectorTest {
         final var changes = detector.detectChanges(newList, oldList);
 
         assertEquals(1, changes.size());
-        final var change = changes.get(0);
+        final var change = changes.getFirst();
         assertEquals(ListItemChangeAction.INSERTED, change.getAction());
         final var insertedChange = assertInstanceOf(InsertedListItemChange.class, change);
         assertSame(item2, insertedChange.getNewItem());
         assertEquals(1, insertedChange.getNewPosition());
     }
 
+/**
+     * Detects two insertions and reports two inserted changes at their sequential positions.
+     */
     @Test
-    void detectChanges_whenMultipleInserts_returnsExpectedResult() {
+    void detectChanges_whenMultipleInserts_reportsTwoInserts() {
         final var item1 = new Item(1, "item1");
         final var item2 = new Item(2, "item2");
         final var item3 = new Item(3, "item3");
@@ -136,7 +172,7 @@ class SequentialListItemChangeDetectorTest {
 
         assertEquals(2, changes.size());
 
-        final var change1 = changes.get(0);
+        final var change1 = changes.getFirst();
         assertEquals(ListItemChangeAction.INSERTED, change1.getAction());
         final var insertedChange1 = assertInstanceOf(InsertedListItemChange.class, change1);
         assertSame(item3, insertedChange1.getNewItem());
@@ -149,8 +185,11 @@ class SequentialListItemChangeDetectorTest {
         assertEquals(2, insertedChange2.getNewPosition());
     }
 
+/**
+     * Detects the removal of the only item and reports one removed change at position 0.
+     */
     @Test
-    void detectChanges_whenRemove_returnsExpectedResult() {
+    void detectChanges_whenRemove_reportsRemove() {
         final var item = new Item(1, "item1");
         final var oldList = List.of(item);
         final var newList = Collections.<Item>emptyList();
@@ -158,15 +197,18 @@ class SequentialListItemChangeDetectorTest {
         final var changes = detector.detectChanges(newList, oldList);
 
         assertEquals(1, changes.size());
-        final var change = changes.get(0);
+        final var change = changes.getFirst();
         assertEquals(ListItemChangeAction.REMOVED, change.getAction());
         final var removedChange = assertInstanceOf(RemovedListItemChange.class, change);
         assertSame(item, removedChange.getOldItem());
         assertEquals(0, removedChange.getOldPosition());
     }
 
+/**
+     * Detects an item removed from the beginning and reports only the removal, since no move is needed.
+     */
     @Test
-    void detectChanges_whenRemoveAtBeginning_returnsExpectedResult() {
+    void detectChanges_whenRemoveAtBeginning_reportsOnlyRemove() {
         final var item1 = new Item(1, "item1");
         final var item2 = new Item(2, "item2");
         final var oldList = List.of(item2, item1);
@@ -175,15 +217,18 @@ class SequentialListItemChangeDetectorTest {
         final var changes = detector.detectChanges(newList, oldList);
 
         assertEquals(1, changes.size());
-        final var change = changes.get(0);
+        final var change = changes.getFirst();
         assertEquals(ListItemChangeAction.REMOVED, change.getAction());
         final var removedChange = assertInstanceOf(RemovedListItemChange.class, change);
         assertSame(item2, removedChange.getOldItem());
         assertEquals(0, removedChange.getOldPosition());
     }
 
+/**
+     * Detects an item removed from the end and reports one removed change at the last position.
+     */
     @Test
-    void detectChanges_whenRemoveAtEnd_returnsExpectedResult() {
+    void detectChanges_whenRemoveAtEnd_reportsRemove() {
         final var item1 = new Item(1, "item1");
         final var item2 = new Item(2, "item2");
         final var oldList = List.of(item1, item2);
@@ -192,15 +237,18 @@ class SequentialListItemChangeDetectorTest {
         final var changes = detector.detectChanges(newList, oldList);
 
         assertEquals(1, changes.size());
-        final var change = changes.get(0);
+        final var change = changes.getFirst();
         assertEquals(ListItemChangeAction.REMOVED, change.getAction());
         final var removedChange = assertInstanceOf(RemovedListItemChange.class, change);
         assertSame(item2, removedChange.getOldItem());
         assertEquals(1, removedChange.getOldPosition());
     }
 
+/**
+     * Detects two removals and reports two removed changes at their sequential positions.
+     */
     @Test
-    void detectChanges_whenMultipleRemoves_returnsExpectedResult() {
+    void detectChanges_whenMultipleRemoves_reportsTwoRemoves() {
         final var item1 = new Item(1, "item1");
         final var item2 = new Item(2, "item2");
         final var item3 = new Item(3, "item3");
@@ -212,7 +260,7 @@ class SequentialListItemChangeDetectorTest {
 
         assertEquals(2, changes.size());
 
-        final var change1 = changes.get(0);
+        final var change1 = changes.getFirst();
         assertEquals(ListItemChangeAction.REMOVED, change1.getAction());
         final var removedChange1 = assertInstanceOf(RemovedListItemChange.class, change1);
         assertSame(item3, removedChange1.getOldItem());
@@ -225,8 +273,11 @@ class SequentialListItemChangeDetectorTest {
         assertEquals(1, removedChange2.getOldPosition());
     }
 
+/**
+     * Detects two swapped items and reports a single move, since moving one item restores the order.
+     */
     @Test
-    void detectChanges_whenSwap_returnsExpectedResult() {
+    void detectChanges_whenSwap_reportsSingleMove() {
         final var item1 = new Item(1, "item1");
         final var item2 = new Item(2, "item2");
         final var oldList = List.of(item1, item2);
@@ -236,7 +287,7 @@ class SequentialListItemChangeDetectorTest {
 
         assertEquals(1, changes.size());
 
-        final var change = changes.get(0);
+        final var change = changes.getFirst();
         assertEquals(ListItemChangeAction.MOVED, change.getAction());
         final var moveChange = assertInstanceOf(MovedListItemChange.class, change);
         assertSame(item1, moveChange.getOldItem());
@@ -245,8 +296,11 @@ class SequentialListItemChangeDetectorTest {
         assertEquals(1, moveChange.getNewPosition());
     }
 
+/**
+     * Detects a reversed list of three items and reports two moves.
+     */
     @Test
-    void detectChanges_whenReversed_returnsExpectedResult() {
+    void detectChanges_whenReversed_reportsTwoMoves() {
         final var item1 = new Item(1, "item1");
         final var item2 = new Item(2, "item2");
         final var item3 = new Item(3, "item3");
@@ -257,7 +311,7 @@ class SequentialListItemChangeDetectorTest {
 
         assertEquals(2, changes.size());
 
-        final var change1 = changes.get(0);
+        final var change1 = changes.getFirst();
         assertEquals(ListItemChangeAction.MOVED, change1.getAction());
         final var moveChange1 = assertInstanceOf(MovedListItemChange.class, change1);
         assertSame(item1, moveChange1.getOldItem());
@@ -274,8 +328,11 @@ class SequentialListItemChangeDetectorTest {
         assertEquals(1, moveChange2.getNewPosition());
     }
 
+/**
+     * Detects an item whose content changed and reports one updated change at its position.
+     */
     @Test
-    void detectChanges_whenUpdate_returnsExpectedResult() {
+    void detectChanges_whenUpdate_reportsUpdate() {
         final var item1 = new Item(1, "item1");
         final var item2 = new Item(2, "item2");
         final var item2b = new Item(2, "item2b");
@@ -287,7 +344,7 @@ class SequentialListItemChangeDetectorTest {
 
         assertEquals(1, changes.size());
 
-        final var change = changes.get(0);
+        final var change = changes.getFirst();
         assertEquals(ListItemChangeAction.UPDATED, change.getAction());
         final var updateChange = assertInstanceOf(UpdatedListItemChange.class, change);
         assertSame(item2, updateChange.getOldItem());
@@ -295,8 +352,11 @@ class SequentialListItemChangeDetectorTest {
         assertEquals(1, updateChange.getPosition());
     }
 
+/**
+     * Detects a removal, an insertion, two moves and an update in one run and reports them in that order.
+     */
     @Test
-    void detectChanges_whenMultipleActions_returnsExpectedResult() {
+    void detectChanges_whenMultipleActions_reportsRemoveInsertTwoMovesAndUpdate() {
         final var item1 = new Item(1, "item1");
         final var item2 = new Item(2, "item2");
         final var item2b = new Item(2, "item2b");
@@ -310,7 +370,7 @@ class SequentialListItemChangeDetectorTest {
 
         assertEquals(5, changes.size());
 
-        final var change1 = changes.get(0);
+        final var change1 = changes.getFirst();
         assertEquals(ListItemChangeAction.REMOVED, change1.getAction());
         final var removedChange = assertInstanceOf(RemovedListItemChange.class, change1);
         assertSame(item4, removedChange.getOldItem());
@@ -346,6 +406,12 @@ class SequentialListItemChangeDetectorTest {
         assertEquals(1, updatedChange.getPosition());
     }
 
+    /**
+     * Test item with an identity (id) and a content.
+     *
+     * @param id      identity of the item.
+     * @param content content of the item.
+     */
     private record Item(int id, String content) {
     }
 }

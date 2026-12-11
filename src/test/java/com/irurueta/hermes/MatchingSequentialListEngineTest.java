@@ -20,26 +20,20 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * Tests argument validation of the matching engines.
+ * Tests argument validation of {@link MatchingSequentialListEngine}.
  */
-class MatchingEnginesTest {
+class MatchingSequentialListEngineTest {
 
+    /**
+     * Matcher used to build engines under test.
+     */
     private static final ItemMatcher<String> MATCHER = new PredicateItemMatcher<>(String::equals);
 
+    /**
+     * Checks that a null matcher, content predicate or fallback engine is rejected.
+     */
     @Test
-    void collectionEngine_whenNullArguments_throwsIllegalArgumentException() {
-        assertThrows(IllegalArgumentException.class, () -> new MatchingCollectionEngine<String>(null, (a, b) -> true));
-        assertThrows(IllegalArgumentException.class, () -> new MatchingCollectionEngine<>(MATCHER, null));
-    }
-
-    @Test
-    void listEngine_whenNullArguments_throwsIllegalArgumentException() {
-        assertThrows(IllegalArgumentException.class, () -> new MatchingListEngine<String>(null, (a, b) -> true));
-        assertThrows(IllegalArgumentException.class, () -> new MatchingListEngine<>(MATCHER, null));
-    }
-
-    @Test
-    void sequentialEngine_whenNullArguments_throwsIllegalArgumentException() {
+    void constructor_whenNullArguments_throwsIllegalArgumentException() {
         final ListChangeEngine<String> fallback = (newItems, oldItems) -> null;
 
         assertThrows(IllegalArgumentException.class,

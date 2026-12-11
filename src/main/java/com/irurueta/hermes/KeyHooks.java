@@ -44,7 +44,7 @@ final class KeyHooks<T> {
      * @throws IllegalArgumentException if identityKey is null.
      */
     KeyHooks(final Function<? super T, ?> identityKey) {
-        this.identityKey = Arguments.require(identityKey);
+        this.identityKey = Arguments.require(identityKey, "identityKey");
     }
 
     /**
@@ -56,12 +56,7 @@ final class KeyHooks<T> {
      */
     boolean notContains(final Collection<T> items, final T item) {
         final var key = identityKey.apply(item);
-        for (final var other : items) {
-            if (Objects.equals(identityKey.apply(other), key)) {
-                return false;
-            }
-        }
-        return true;
+        return items.stream().noneMatch(other -> Objects.equals(identityKey.apply(other), key));
     }
 
     /**

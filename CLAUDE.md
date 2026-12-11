@@ -26,7 +26,7 @@ mvn test -Dtest=ListItemChangeDetectorTest
 Run a single test method:
 
 ```bash
-mvn test -Dtest=ListItemChangeDetectorTest#detectChanges_whenItemMoved_reportsMove
+mvn test -Dtest=ListItemChangeDetectorTest#detectChanges_whenSwap_reportsTwoMoves
 ```
 
 Full local verification (package, coverage, javadoc/source jars, Maven site with Checkstyle/SpotBugs/PMD/JaCoCo/
@@ -133,3 +133,17 @@ the `validate` phase in `pom.xml` (captures version, commit, branch, timestamp f
 - Every source and test file starts with the Apache License 2.0 header (`Copyright (C) 2025 Alberto Irurueta Carro
   (alberto@irurueta.com)`), matching the license in the project root. Copy it verbatim from an existing file for any
   new file.
+- Member ordering, in production and test code: constants, fields, constructors or lifecycle methods, public methods
+  (tests, in test classes), then helpers (including `@MethodSource` factories) and nested types last.
+- Type inference: use `var` (`final var`) for locals, except lambdas assigned to locals, uninitialised locals and
+  locals that need a specific supertype.
+- Test names follow `methodBeingTested_whenCondition_expectedResult` (`constructor_when...` for constructors, e.g.
+  `detectChanges_whenSwap_reportsTwoMoves`). Each class has its own test class; exceptions are shared-scenario tests
+  such as the `*DifferentialTest` classes.
+- Test sources carry Javadoc too: on the class, every test (one sentence with scenario and outcome), field, constant,
+  helper and nested type. Checkstyle and PMD analyse main sources only, so these rules bind test sources by review.
+- Other rules: no redundant `this.`, `noneMatch`/`anyMatch` for stream predicates, records for plain value holders,
+  `final` for classes not designed for extension, messages in thrown exceptions (naming the invalid argument),
+  `getFirst()`/`getLast()` and `toList()` where applicable, and named constants for repeated or non-obvious literals.
+- Details live in `.claude/skills/iru-java-code-one-task/reference/`. Where it differs from this file, `CLAUDE.md`
+  takes precedence (for example, no `final` on try-with-resources variables or on parameters of abstract methods).

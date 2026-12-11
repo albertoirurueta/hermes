@@ -33,7 +33,7 @@ public abstract class ListItemChange {
      *                             moved within a list.
      */
     public ListItemChange(final ListItemChangeAction listItemChangeAction) {
-        this.action = listItemChangeAction;
+        action = listItemChangeAction;
     }
 
     /**

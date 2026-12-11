@@ -22,6 +22,8 @@ import com.irurueta.hermes.RandomListScenarios.Item;
 import com.irurueta.hermes.RandomListScenarios.Config;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Objects;
 
@@ -34,23 +36,70 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class ListDetectorDifferentialTest {
 
+    /**
+     * Seed shared by the generated scenarios.
+     */
+    private static final long SEED = 1L;
+
+    /**
+     * Seed of the scenario used with inputs that are not lists.
+     */
+    private static final long NOT_A_LIST_SEED = 7L;
+
+    /**
+     * Number of items of the large generated scenarios.
+     */
+    private static final int LARGE_SIZE = 100;
+
+    /**
+     * Number of items of the small generated scenario.
+     */
+    private static final int SMALL_SIZE = 30;
+
+    /**
+     * Maximum number of old items of the scenarios checked with plain subclasses.
+     */
+    private static final int MAX_OLD_ITEMS = 70;
+
+    /**
+     * Identity comparator by item id.
+     */
     private static final ItemComparator<Item> BY_ID = (a, b) -> a.id() == b.id();
 
+    /**
+     * Content comparator by item content.
+     */
     private static final ItemContentComparator<Item> BY_CONTENT = (a, b) -> Objects.equals(a.content(), b.content());
 
+    /**
+     * Identity comparator by id equivalent to the one of {@link ComparableScenarioItem}.
+     */
     private static final ItemComparator<ComparableScenarioItem> COMPARABLE_BY_ID = (a, b) -> a.id() == b.id();
 
+    /**
+     * Content comparator equivalent to the one of {@link ComparableScenarioItem}.
+     */
     private static final ItemContentComparator<ComparableScenarioItem> COMPARABLE_BY_CONTENT =
             ComparableScenarioItem::equalContent;
 
+    /**
+     * Verifies that the constructors reject null comparators and null key extractors.
+     */
     @Test
-    void constructors_whenNullArguments_throwIllegalArgumentException() {
-        assertThrows(IllegalArgumentException.class, () -> new ListItemChangeDetector<Item>(null, BY_CONTENT, Item::id));
-        assertThrows(IllegalArgumentException.class, () -> new ListItemChangeDetector<Item>(BY_ID, null, Item::id));
-        assertThrows(IllegalArgumentException.class, () -> new ListItemChangeDetector<Item>(BY_ID, BY_CONTENT, null));
-        assertThrows(IllegalArgumentException.class, () -> new ComparableListItemChangeDetector<ComparableScenarioItem>(null));
+    void constructor_whenNullArguments_throwsIllegalArgumentException() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new ListItemChangeDetector<Item>(null, BY_CONTENT, Item::id));
+        assertThrows(IllegalArgumentException.class,
+                () -> new ListItemChangeDetector<Item>(BY_ID, null, Item::id));
+        assertThrows(IllegalArgumentException.class,
+                () -> new ListItemChangeDetector<Item>(BY_ID, BY_CONTENT, null));
+        assertThrows(IllegalArgumentException.class,
+                () -> new ComparableListItemChangeDetector<ComparableScenarioItem>(null));
     }
 
+    /**
+     * Verifies that the custom comparator detectors (predicate and keyed) report the same changes as the reference.
+     */
     @Test
     void detectChanges_whenCustomComparators_matchesReference() {
         final var reference = new ReferenceListItemChangeDetector<>(BY_ID, BY_CONTENT);
@@ -65,6 +114,9 @@ class ListDetectorDifferentialTest {
         }
     }
 
+    /**
+     * Verifies that the comparable item detectors (predicate and keyed) report the same changes as the reference.
+     */
     @Test
     void detectChanges_whenComparableItems_matchesReference() {
         final var reference = new ReferenceListItemChangeDetector<>(COMPARABLE_BY_ID, COMPARABLE_BY_CONTENT);
@@ -81,17 +133,23 @@ class ListDetectorDifferentialTest {
         }
     }
 
+    /**
+     * Verifies that inputs that are not array lists are handled with the same result as the reference.
+     */
     @Test
     void detectChanges_whenInputIsNotAList_matchesReference() {
-        final var scenario = RandomListScenarios.generate(7L, Config.withoutDuplicates(30, 0.2, 0.2, 0.3, 0.3));
-        final var newItems = new java.util.LinkedList<>(scenario.newItems());
-        final var oldItems = new java.util.LinkedList<>(scenario.oldItems());
-        final var expected = new ReferenceListItemChangeDetector<>(BY_ID, BY_CONTENT).detectChanges(newItems, new java.util.ArrayList<>(oldItems));
+        final var scenario = RandomListScenarios.generate(NOT_A_LIST_SEED, Config.withoutDuplicates(SMALL_SIZE, 0.2, 0.2, 0.3, 0.3));
+        final var newItems = new LinkedList<>(scenario.newItems());
+        final var oldItems = new LinkedList<>(scenario.oldItems());
+        final var expected = new ReferenceListItemChangeDetector<>(BY_ID, BY_CONTENT).detectChanges(newItems, new ArrayList<>(oldItems));
 
         ChangeAssertions.assertListChangesEqual(expected, new ListItemChangeDetector<>(BY_ID, BY_CONTENT, Item::id)
-                .detectChanges(newItems, new java.util.ArrayList<>(oldItems)));
+                .detectChanges(newItems, new ArrayList<>(oldItems)));
     }
 
+    /**
+     * Verifies that plain subclasses use the hook driven engine and report the same changes as the reference.
+     */
     @Test
     void detectChanges_whenPlainSubclasses_useHookDrivenEngineAndMatchReference() {
         final var reference = new ReferenceListItemChangeDetector<>(BY_ID, BY_CONTENT);
@@ -100,7 +158,7 @@ class ListDetectorDifferentialTest {
         final var comparable = new ComparableListItemChangeDetector<ComparableScenarioItem>() { };
 
         for (final var scenario : DetectorScenarios.scenarios(true)) {
-            if (scenario.oldItems().size() > 70) {
+            if (scenario.oldItems().size() > MAX_OLD_ITEMS) {
                 continue;
             }
             ChangeAssertions.assertListChangesEqual(reference.detectChanges(scenario.newItems(), scenario.oldItems()),
@@ -113,6 +171,9 @@ class ListDetectorDifferentialTest {
         }
     }
 
+    /**
+     * Verifies that an overridden hook is used by the detector instead of the optimized engine.
+     */
     @Test
     void detectChanges_whenSubclassOverridesHook_usesOverriddenHook() {
         final var calls = new int[1];
@@ -131,21 +192,27 @@ class ListDetectorDifferentialTest {
         assertEquals(2, calls[0]);
     }
 
+    /**
+     * Verifies that unchanged lists never need more identity comparisons than the reference.
+     */
     @Test
     void detectChanges_whenUnchangedLists_neverUsesMoreIdentityComparisonsThanReference() {
-        final var scenario = RandomListScenarios.generate(1L, Config.withoutDuplicates(100, 0.0, 0.0, 0.0, 0.0));
+        final var scenario = RandomListScenarios.generate(SEED, Config.withoutDuplicates(LARGE_SIZE, 0.0, 0.0, 0.0, 0.0));
 
         final var counts = countComparisons(scenario);
 
         assertTrue(counts[1] <= counts[0], "optimized " + counts[1] + " reference " + counts[0]);
     }
 
+    /**
+     * Verifies that shuffled or mostly changed lists need fewer identity comparisons than the reference.
+     */
     @Test
     void detectChanges_whenShuffledOrMostlyChanged_usesFewerIdentityComparisonsThanReference() {
-        final var shuffled = RandomListScenarios.generate(1L, Config.withoutDuplicates(100, 0.0, 0.0, 1.0, 0.1));
-        final var changed = RandomListScenarios.generate(1L, Config.withoutDuplicates(100, 0.6, 0.6, 0.3, 0.5));
-        final var duplicates = RandomListScenarios.generate(1L,
-                Config.withoutDuplicates(100, 0.1, 0.1, 0.1, 0.1).withDuplicates(0.2, 0.2));
+        final var shuffled = RandomListScenarios.generate(SEED, Config.withoutDuplicates(LARGE_SIZE, 0.0, 0.0, 1.0, 0.1));
+        final var changed = RandomListScenarios.generate(SEED, Config.withoutDuplicates(LARGE_SIZE, 0.6, 0.6, 0.3, 0.5));
+        final var duplicates = RandomListScenarios.generate(SEED,
+                Config.withoutDuplicates(LARGE_SIZE, 0.1, 0.1, 0.1, 0.1).withDuplicates(0.2, 0.2));
 
         for (final var scenario : List.of(shuffled, changed, duplicates)) {
             final var counts = countComparisons(scenario);
@@ -154,9 +221,12 @@ class ListDetectorDifferentialTest {
         }
     }
 
+    /**
+     * Verifies that the identity comparator is never used when a key extractor is provided.
+     */
     @Test
     void detectChanges_whenKeyExtractor_doesNotUseIdentityComparator() {
-        final var scenario = RandomListScenarios.generate(1L, Config.withoutDuplicates(100, 0.1, 0.1, 0.3, 0.1));
+        final var scenario = RandomListScenarios.generate(SEED, Config.withoutDuplicates(LARGE_SIZE, 0.1, 0.1, 0.3, 0.1));
         final var comparator = new CountingComparator();
 
         new ListItemChangeDetector<>(comparator, comparator, Item::id).detectChanges(scenario.newItems(), scenario.oldItems());
@@ -164,6 +234,12 @@ class ListDetectorDifferentialTest {
         assertEquals(0L, comparator.getIdentityComparisons());
     }
 
+    /**
+     * Counts the identity comparisons made by the reference and the optimized detectors.
+     *
+     * @param scenario scenario to detect changes on.
+     * @return reference and optimized identity comparison counts, in that order.
+     */
     private static long[] countComparisons(final RandomListScenarios.Scenario scenario) {
         final var referenceComparator = new CountingComparator();
         final var optimizedComparator = new CountingComparator();

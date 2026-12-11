@@ -43,7 +43,7 @@ public class RemovedListItemChange<T> extends ListItemChange {
     public RemovedListItemChange(final T oldItem, final int oldPosition) {
         super(ListItemChangeAction.REMOVED);
         if (oldItem == null) {
-            throw new IllegalArgumentException();
+            throw new IllegalArgumentException("oldItem is required");
         }
 
         this.oldItem = oldItem;

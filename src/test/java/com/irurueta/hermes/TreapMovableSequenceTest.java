@@ -17,26 +17,20 @@
 package com.irurueta.hermes;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
-import java.util.function.Function;
 import java.util.stream.IntStream;
-import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * Tests {@link MovableSequence} implementations ({@link ArrayListMovableSequence}, {@link TreapMovableSequence} and
- * the {@link MovableSequences} factory) against a plain {@link ArrayList} model.
+ * Tests {@link TreapMovableSequence} against a plain {@link ArrayList} model.
  */
-class MovableSequenceTest {
+class TreapMovableSequenceTest {
 
     /**
      * Seed of the random operation generator.
@@ -59,31 +53,30 @@ class MovableSequenceTest {
     private static final int POOL_SIZE = 400;
 
     /**
-     * Provides the factories of the implementations under test.
-     *
-     * @return stream of named factories.
+     * Value returned by {@code indexOf} when a node is not in the sequence.
      */
-    static Stream<Function<List<Node>, MovableSequence<Node>>> factories() {
-        return Stream.of(
-                ArrayListMovableSequence::new,
-                TreapMovableSequence::new,
-                MovableSequences::create);
-    }
+    private static final int NOT_FOUND = -1;
+
+    /**
+     * Index lower than the first valid position.
+     */
+    private static final int NEGATIVE_INDEX = -1;
+
+    /**
+     * Index greater than the size of a single-element sequence.
+     */
+    private static final int INDEX_BEYOND_END = 2;
 
     /**
      * Verifies that a long random sequence of removals and insertions keeps the sequence equal to the model.
-     *
-     * @param factory implementation factory.
      */
-    @ParameterizedTest
-    @MethodSource("factories")
-    void randomOperations_whenComparedWithArrayList_matchesModel(
-            final Function<List<Node>, MovableSequence<Node>> factory) {
+    @Test
+    void toList_whenRandomOperationsApplied_matchesModel() {
         for (final var initialSize : INITIAL_SIZES) {
             final var pool = nodes(POOL_SIZE);
             final var model = new ArrayList<>(pool.subList(0, initialSize));
             final var outside = new ArrayList<>(pool.subList(initialSize, pool.size()));
-            final var sequence = factory.apply(new ArrayList<>(model));
+            final var sequence = new TreapMovableSequence<>(new ArrayList<>(model));
             final var random = new Random(SEED + initialSize);
 
             for (var i = 0; i < OPERATIONS; i++) {
@@ -107,37 +100,30 @@ class MovableSequenceTest {
                 assertEquals(i, sequence.indexOf(model.get(i)));
             }
             for (final var node : outside) {
-                assertEquals(-1, sequence.indexOf(node));
+                assertEquals(NOT_FOUND, sequence.indexOf(node));
             }
         }
     }
 
     /**
      * Verifies that an empty sequence has no nodes.
-     *
-     * @param factory implementation factory.
      */
-    @ParameterizedTest
-    @MethodSource("factories")
-    void size_whenEmpty_returnsZero(final Function<List<Node>, MovableSequence<Node>> factory) {
-        final var sequence = factory.apply(List.of());
+    @Test
+    void size_whenEmpty_returnsZero() {
+        final var sequence = new TreapMovableSequence<>(List.<Node>of());
 
         assertEquals(0, sequence.size());
         assertEquals(List.of(), sequence.toList());
-        assertEquals(-1, sequence.indexOf(new Node(0)));
+        assertEquals(NOT_FOUND, sequence.indexOf(new Node(0)));
     }
 
     /**
      * Verifies boundary insertions and removal of the last node.
-     *
-     * @param factory implementation factory.
      */
-    @ParameterizedTest
-    @MethodSource("factories")
-    void insertAt_whenAtBoundaries_placesNodesAndRemoveLastWorks(
-            final Function<List<Node>, MovableSequence<Node>> factory) {
+    @Test
+    void insertAt_whenAtBoundaries_placesNodesAndRemoveLastWorks() {
         final var pool = nodes(4);
-        final var sequence = factory.apply(List.of(pool.get(0)));
+        final var sequence = new TreapMovableSequence<>(List.of(pool.getFirst()));
 
         sequence.insertAt(pool.get(1), 0);
         sequence.insertAt(pool.get(2), sequence.size());
@@ -154,14 +140,11 @@ class MovableSequenceTest {
 
     /**
      * Verifies that a single-element sequence can be emptied and refilled.
-     *
-     * @param factory implementation factory.
      */
-    @ParameterizedTest
-    @MethodSource("factories")
-    void remove_whenOneElement_leavesEmptySequence(final Function<List<Node>, MovableSequence<Node>> factory) {
+    @Test
+    void remove_whenOneElement_leavesEmptySequence() {
         final var node = new Node(0);
-        final var sequence = factory.apply(List.of(node));
+        final var sequence = new TreapMovableSequence<>(List.of(node));
 
         sequence.remove(node);
         assertEquals(0, sequence.size());
@@ -172,38 +155,86 @@ class MovableSequenceTest {
 
     /**
      * Verifies that nodes are located by identity and not by equality.
-     *
-     * @param factory implementation factory.
      */
-    @ParameterizedTest
-    @MethodSource("factories")
-    void indexOf_whenEqualButDistinctNode_usesIdentity(final Function<List<Node>, MovableSequence<Node>> factory) {
+    @Test
+    void indexOf_whenEqualButDistinctNode_usesIdentity() {
         final var first = new Node(1);
         final var second = new Node(1);
-        final var sequence = factory.apply(List.of(first));
+        final var sequence = new TreapMovableSequence<>(List.of(first));
 
         assertEquals(0, sequence.indexOf(first));
-        assertEquals(-1, sequence.indexOf(second));
+        assertEquals(NOT_FOUND, sequence.indexOf(second));
     }
 
     /**
-     * Verifies the documented failures of removal and insertion.
-     *
-     * @param factory implementation factory.
+     * Verifies that removing a node that is not in the sequence is rejected.
      */
-    @ParameterizedTest
-    @MethodSource("factories")
-    void insertAndRemove_whenInvalid_throwIllegalArgumentException(
-            final Function<List<Node>, MovableSequence<Node>> factory) {
-        final var present = new Node(0);
+    @Test
+    void remove_whenNodeIsAbsent_throwsIllegalArgumentException() {
+        final var sequence = new TreapMovableSequence<>(List.of(new Node(0)));
         final var absent = new Node(1);
-        final var sequence = factory.apply(List.of(present));
 
         assertThrows(IllegalArgumentException.class, () -> sequence.remove(absent));
-        assertThrows(IllegalArgumentException.class, () -> sequence.insertAt(absent, -1));
-        assertThrows(IllegalArgumentException.class, () -> sequence.insertAt(absent, 2));
+    }
+
+    /**
+     * Verifies that inserting at a position outside the valid range is rejected.
+     */
+    @Test
+    void insertAt_whenPositionIsInvalid_throwsIllegalArgumentException() {
+        final var sequence = new TreapMovableSequence<>(List.of(new Node(0)));
+        final var absent = new Node(1);
+
+        assertThrows(IllegalArgumentException.class, () -> sequence.insertAt(absent, NEGATIVE_INDEX));
+        assertThrows(IllegalArgumentException.class, () -> sequence.insertAt(absent, INDEX_BEYOND_END));
+    }
+
+    /**
+     * Verifies that inserting a node that is already in the sequence is rejected.
+     */
+    @Test
+    void insertAt_whenNodeIsPresent_throwsIllegalArgumentException() {
+        final var present = new Node(0);
+        final var sequence = new TreapMovableSequence<>(List.of(present));
+
         assertThrows(IllegalArgumentException.class, () -> sequence.insertAt(present, 0));
-        assertThrows(IllegalArgumentException.class, () -> factory.apply(null));
+    }
+
+    /**
+     * Verifies that a null initial list is rejected.
+     */
+    @Test
+    void constructor_whenNull_throwsIllegalArgumentException() {
+        assertThrows(IllegalArgumentException.class, () -> new TreapMovableSequence<Node>(null));
+    }
+
+    /**
+     * Verifies that moving a node from its known position behaves like removing and inserting it.
+     */
+    @Test
+    void move_whenPositionIsKnown_behavesLikeRemoveAndInsert() {
+        final var nodes = nodes(4);
+        final var sequence = new TreapMovableSequence<>(nodes);
+
+        sequence.move(nodes.get(0), 0, 3);
+        sequence.move(nodes.get(2), 1, 0);
+
+        assertSameOrder(List.of(nodes.get(2), nodes.get(1), nodes.get(3), nodes.get(0)), sequence.toList());
+    }
+
+    /**
+     * Verifies that moving a node from a position it does not occupy is rejected.
+     */
+    @Test
+    void move_whenPositionIsInvalid_throwsIllegalArgumentException() {
+        final var nodes = nodes(4);
+        final var sequence = new TreapMovableSequence<>(nodes);
+        final var node = nodes.getFirst();
+        sequence.move(node, 0, 3);
+        sequence.move(nodes.get(2), 1, 0);
+
+        assertThrows(IllegalArgumentException.class, () -> sequence.move(node, 0, 1));
+        assertThrows(IllegalArgumentException.class, () -> sequence.move(node, 3, 4));
     }
 
     /**
@@ -215,18 +246,6 @@ class MovableSequenceTest {
         final var initial = List.of(node, node);
 
         assertThrows(IllegalArgumentException.class, () -> new TreapMovableSequence<>(initial));
-    }
-
-    /**
-     * Verifies that the factory picks the implementation by size.
-     */
-    @Test
-    void create_whenAroundThreshold_choosesImplementationBySize() {
-        final var small = MovableSequences.create(nodes(StrategyThresholds.TREE_SEQUENCE_MIN_ITEMS - 1));
-        final var large = MovableSequences.create(nodes(StrategyThresholds.TREE_SEQUENCE_MIN_ITEMS));
-
-        assertInstanceOf(ArrayListMovableSequence.class, small);
-        assertInstanceOf(TreapMovableSequence.class, large);
     }
 
     /**

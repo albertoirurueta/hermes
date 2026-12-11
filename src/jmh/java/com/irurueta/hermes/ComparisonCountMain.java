@@ -27,6 +27,9 @@ import java.util.function.BiFunction;
  */
 public final class ComparisonCountMain {
 
+    /**
+     * Constructor to prevent instantiation.
+     */
     private ComparisonCountMain() {
     }
 
@@ -49,6 +52,16 @@ public final class ComparisonCountMain {
         }
     }
 
+    /**
+     * Prints the comparison counts of one scenario.
+     *
+     * @param family     family name to print.
+     * @param size       number of items of the old list.
+     * @param profile    change profile.
+     * @param scenario   old and new lists.
+     * @param collection true to use collection detectors.
+     * @param sequential true to use sequential list detectors (ignored for collections).
+     */
     private static void print(final String family, final int size, final BenchmarkData.Profile profile,
                               final BenchmarkData.Scenario scenario, final boolean collection,
                               final boolean sequential) {
@@ -58,6 +71,15 @@ public final class ComparisonCountMain {
                 optimized == 0 ? Double.NaN : (double) reference / optimized);
     }
 
+    /**
+     * Counts the identity comparisons made by a detector.
+     *
+     * @param scenario   old and new lists.
+     * @param variant    detector variant (reference or optimized predicate).
+     * @param collection true to use collection detectors.
+     * @param sequential true to use sequential list detectors (ignored for collections).
+     * @return number of identity comparisons.
+     */
     private static long count(final BenchmarkData.Scenario scenario, final BenchmarkData.Variant variant,
                               final boolean collection, final boolean sequential) {
         final var counter = new AtomicLong();

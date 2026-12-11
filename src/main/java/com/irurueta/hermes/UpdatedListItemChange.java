@@ -49,7 +49,7 @@ public class UpdatedListItemChange<T> extends ListItemChange {
     public UpdatedListItemChange(final T oldItem, final T newItem, final int position) {
         super(ListItemChangeAction.UPDATED);
         if (oldItem == null || newItem == null) {
-            throw new IllegalArgumentException();
+            throw new IllegalArgumentException("oldItem and newItem are required");
         }
 
         this.oldItem = oldItem;
