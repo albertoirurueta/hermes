@@ -37,7 +37,7 @@ public class RemovedCollectionItemChange<T> extends CollectionItemChange {
     public RemovedCollectionItemChange(final T oldItem) {
         super(CollectionItemChangeAction.REMOVED);
         if (oldItem == null) {
-            throw new IllegalArgumentException();
+            throw new IllegalArgumentException("oldItem is required");
         }
 
         this.oldItem = oldItem;

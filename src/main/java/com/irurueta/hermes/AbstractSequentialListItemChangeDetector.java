@@ -38,7 +38,7 @@ public abstract class AbstractSequentialListItemChangeDetector<T> {
      */
     public List<ListItemChange> detectChanges(final List<T> newItems, final List<T> oldItems) {
         if (oldItems == null || newItems == null) {
-            throw new IllegalArgumentException();
+            throw new IllegalArgumentException("newItems and oldItems are required");
         }
 
         final var newCopy = new ArrayList<>(newItems);

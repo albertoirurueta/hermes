@@ -22,6 +22,9 @@ package com.irurueta.hermes;
  */
 final class Arguments {
 
+    /**
+     * Constructor. Prevents instantiation of this utility class.
+     */
     private Arguments() {
     }
 
@@ -29,13 +32,14 @@ final class Arguments {
      * Requires that a value is not null.
      *
      * @param value value to be checked.
+     * @param name  name of the value, used in the exception message.
      * @param <V> type of value.
      * @return the same value.
-     * @throws IllegalArgumentException if value is null.
+     * @throws IllegalArgumentException if value is null, with a message naming it.
      */
-    static <V> V require(final V value) {
+    static <V> V require(final V value, final String name) {
         if (value == null) {
-            throw new IllegalArgumentException();
+            throw new IllegalArgumentException(name + " is required");
         }
         return value;
     }

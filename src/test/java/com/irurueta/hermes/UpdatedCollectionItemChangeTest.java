@@ -18,40 +18,60 @@ package com.irurueta.hermes;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
+/**
+ * Tests for {@link UpdatedCollectionItemChange}.
+ */
 class UpdatedCollectionItemChangeTest {
 
+    /**
+     * Verifies that a null old item is rejected by the constructor.
+     */
     @Test
     void constructor_whenNullOldItem_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> new UpdatedCollectionItemChange<>(null,
                 new Object()));
     }
 
+    /**
+     * Verifies that a null new item is rejected by the constructor.
+     */
     @Test
     void constructor_whenNullNewItem_throwsIllegalArgumentException() {
         assertThrows(IllegalArgumentException.class, () -> new UpdatedCollectionItemChange<>(new Object(),
                 null));
     }
 
+    /**
+     * Verifies that the old item given at construction is returned by the accessor.
+     */
     @Test
-    void getOldItem_returnsExpectedValue() {
+    void getOldItem_whenCreated_returnsConstructorOldItem() {
         final var item = new Object();
         final var change = new UpdatedCollectionItemChange<>(item, new Object());
 
         assertSame(item, change.getOldItem());
     }
 
+    /**
+     * Verifies that the new item given at construction is returned by the accessor.
+     */
     @Test
-    void getNewItem_returnsExpectedValue() {
+    void getNewItem_whenCreated_returnsConstructorItem() {
         final var item = new Object();
         final var change = new UpdatedCollectionItemChange<>(new Object(), item);
 
         assertSame(item, change.getNewItem());
     }
 
+    /**
+     * Verifies that the action of an updated change is UPDATED.
+     */
     @Test
-    void getAction_returnsExpectedValue() {
+    void getAction_whenCreated_returnsUpdated() {
         final var change = new UpdatedCollectionItemChange<>(new Object(), new Object());
 
         assertEquals(CollectionItemChangeAction.UPDATED, change.getAction());

@@ -55,7 +55,7 @@ public class MovedListItemChange<T> extends ListItemChange {
     public MovedListItemChange(final T oldItem, final T newItem, final int oldPosition, final int newPosition) {
         super(ListItemChangeAction.MOVED);
         if (oldItem == null || newItem == null) {
-            throw new IllegalArgumentException();
+            throw new IllegalArgumentException("oldItem and newItem are required");
         }
 
         this.oldItem = oldItem;

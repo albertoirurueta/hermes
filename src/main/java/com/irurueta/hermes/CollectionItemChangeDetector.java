@@ -28,6 +28,16 @@ import java.util.function.Function;
 public class CollectionItemChangeDetector<T> extends AbstractCollectionItemChangeDetector<T> {
 
     /**
+     * Name of the item comparator argument, used in exception messages.
+     */
+    private static final String ITEM_COMPARATOR = "itemComparator";
+
+    /**
+     * Name of the item content comparator argument, used in exception messages.
+     */
+    private static final String ITEM_CONTENT_COMPARATOR = "itemContentComparator";
+
+    /**
      * Comparator to determine whether two items are equal (e.g., by their id).
      */
     private final ItemComparator<T> itemComparator;
@@ -52,9 +62,9 @@ public class CollectionItemChangeDetector<T> extends AbstractCollectionItemChang
      */
     public CollectionItemChangeDetector(final ItemComparator<T> itemComparator,
                                         final ItemContentComparator<T> itemContentComparator) {
-        this.itemComparator = Arguments.require(itemComparator);
-        this.itemContentComparator = Arguments.require(itemContentComparator);
-        this.matcher = new PredicateItemMatcher<>(itemComparator);
+        this.itemComparator = Arguments.require(itemComparator, ITEM_COMPARATOR);
+        this.itemContentComparator = Arguments.require(itemContentComparator, ITEM_CONTENT_COMPARATOR);
+        matcher = new PredicateItemMatcher<>(itemComparator);
     }
 
     /**
@@ -72,9 +82,9 @@ public class CollectionItemChangeDetector<T> extends AbstractCollectionItemChang
     public CollectionItemChangeDetector(final ItemComparator<T> itemComparator,
                                         final ItemContentComparator<T> itemContentComparator,
                                         final Function<? super T, ?> identityKey) {
-        this.itemComparator = Arguments.require(itemComparator);
-        this.itemContentComparator = Arguments.require(itemContentComparator);
-        this.matcher = new KeyItemMatcher<>(identityKey);
+        this.itemComparator = Arguments.require(itemComparator, ITEM_COMPARATOR);
+        this.itemContentComparator = Arguments.require(itemContentComparator, ITEM_CONTENT_COMPARATOR);
+        matcher = new KeyItemMatcher<>(identityKey);
     }
 
     /**
@@ -98,6 +108,7 @@ public class CollectionItemChangeDetector<T> extends AbstractCollectionItemChang
      */
     @Override
     protected boolean notContains(final Collection<T> items, final T item) {
+        // A plain loop is used instead of a stream because this runs once per item, and streams are slower here.
         for (final var other : items) {
             if (itemComparator.equals(other, item)) {
                 return false;

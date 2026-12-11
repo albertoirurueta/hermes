@@ -35,10 +35,10 @@ public class CollectionItemChange {
      */
     public CollectionItemChange(final CollectionItemChangeAction listItemChangeAction) {
         if (listItemChangeAction == null) {
-            throw new IllegalArgumentException();
+            throw new IllegalArgumentException("action is required");
         }
 
-        this.action = listItemChangeAction;
+        action = listItemChangeAction;
     }
 
     /**

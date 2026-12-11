@@ -35,29 +35,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PredicateItemMatcherTest {
 
     /**
-     * Creates the matcher under test for items identified by their id.
-     *
-     * @return matcher.
-     */
-    private static ItemMatcher<RandomListScenarios.Item> matcher() {
-        return new PredicateItemMatcher<>((a, b) -> a.id() == b.id());
-    }
-
-    /**
-     * Creates items with the given ids.
-     *
-     * @param ids ids.
-     * @return items.
-     */
-    private static List<RandomListScenarios.Item> items(final int... ids) {
-        final var result = new ArrayList<RandomListScenarios.Item>();
-        for (final var id : ids) {
-            result.add(new RandomListScenarios.Item(id, "c" + id));
-        }
-        return result;
-    }
-
-    /**
      * Verifies that a null argument is rejected.
      */
     @Test
@@ -202,6 +179,29 @@ class PredicateItemMatcherTest {
         matcher.match(list, list, false);
 
         assertTrue(count[0] < 50 * 50);
+    }
+
+    /**
+     * Creates the matcher under test for items identified by their id.
+     *
+     * @return matcher.
+     */
+    private static ItemMatcher<RandomListScenarios.Item> matcher() {
+        return new PredicateItemMatcher<>((a, b) -> a.id() == b.id());
+    }
+
+    /**
+     * Creates items with the given ids.
+     *
+     * @param ids ids.
+     * @return items.
+     */
+    private static List<RandomListScenarios.Item> items(final int... ids) {
+        final var result = new ArrayList<RandomListScenarios.Item>();
+        for (final var id : ids) {
+            result.add(new RandomListScenarios.Item(id, "c" + id));
+        }
+        return result;
     }
 
     /**

@@ -30,6 +30,11 @@ import static org.junit.jupiter.api.Assertions.*;
 class ReferenceDetectorsSanityTest {
 
     /**
+     * Number of items of the generated scenario.
+     */
+    private static final int SCENARIO_SIZE = 16;
+
+    /**
      * Identity comparator by id.
      */
     private static final ItemComparator<RandomListScenarios.Item> BY_ID =
@@ -137,7 +142,7 @@ class ReferenceDetectorsSanityTest {
         final var changes = listDetector.detectChanges(List.of(item2, item1), List.of(item1));
 
         assertEquals(2, changes.size());
-        final var inserted = assertInstanceOf(InsertedListItemChange.class, changes.get(0));
+        final var inserted = assertInstanceOf(InsertedListItemChange.class, changes.getFirst());
         assertSame(item2, inserted.getNewItem());
         assertEquals(0, inserted.getNewPosition());
         final var moved = assertInstanceOf(MovedListItemChange.class, changes.get(1));
@@ -167,7 +172,7 @@ class ReferenceDetectorsSanityTest {
         final var changes = listDetector.detectChanges(List.of(item2), List.of(item1, item2));
 
         assertEquals(2, changes.size());
-        final var removed = assertInstanceOf(RemovedListItemChange.class, changes.get(0));
+        final var removed = assertInstanceOf(RemovedListItemChange.class, changes.getFirst());
         assertSame(item1, removed.getOldItem());
         assertEquals(0, removed.getOldPosition());
         final var moved = assertInstanceOf(MovedListItemChange.class, changes.get(1));
@@ -180,14 +185,14 @@ class ReferenceDetectorsSanityTest {
      * Checks insert, remove and update for the collection detector.
      */
     @Test
-    void detectChanges_whenCollectionHasMultipleActions_returnsExpectedResult() {
+    void detectChanges_whenCollectionHasMultipleActions_reportsRemoveInsertAndUpdate() {
         final var oldList = List.of(item1, item2, item3);
         final var newList = List.of(item1, item2b, item4);
 
         final var changes = List.copyOf(collectionDetector.detectChanges(newList, oldList));
 
         assertEquals(3, changes.size());
-        final var removed = assertInstanceOf(RemovedCollectionItemChange.class, changes.get(0));
+        final var removed = assertInstanceOf(RemovedCollectionItemChange.class, changes.getFirst());
         assertSame(item3, removed.getOldItem());
         final var inserted = assertInstanceOf(InsertedCollectionItemChange.class, changes.get(1));
         assertSame(item4, inserted.getNewItem());
@@ -204,7 +209,7 @@ class ReferenceDetectorsSanityTest {
         final var changes = listDetector.detectChanges(List.of(item2, item1), List.of(item1, item2));
 
         assertEquals(2, changes.size());
-        final var move1 = assertInstanceOf(MovedListItemChange.class, changes.get(0));
+        final var move1 = assertInstanceOf(MovedListItemChange.class, changes.getFirst());
         assertSame(item1, move1.getOldItem());
         assertEquals(0, move1.getOldPosition());
         assertEquals(1, move1.getNewPosition());
@@ -237,7 +242,7 @@ class ReferenceDetectorsSanityTest {
                 List.of(item3, item2, item1), List.of(item1, item2, item3));
 
         assertEquals(2, changes.size());
-        final var move1 = assertInstanceOf(MovedListItemChange.class, changes.get(0));
+        final var move1 = assertInstanceOf(MovedListItemChange.class, changes.getFirst());
         assertSame(item1, move1.getOldItem());
         assertEquals(0, move1.getOldPosition());
         assertEquals(2, move1.getNewPosition());
@@ -251,14 +256,14 @@ class ReferenceDetectorsSanityTest {
      * Checks the multiple actions scenario with sequential positions (copied from the sequential detector test).
      */
     @Test
-    void detectChanges_whenMultipleActionsInSequentialDetector_returnsExpectedResult() {
+    void detectChanges_whenMultipleActionsInSequentialDetector_reportsRemoveInsertTwoMovesAndUpdate() {
         final var oldList = List.of(item1, item2, item3, item4);
         final var newList = List.of(item3, item2b, item1, item5);
 
         final var changes = sequentialDetector.detectChanges(newList, oldList);
 
         assertEquals(5, changes.size());
-        final var removed = assertInstanceOf(RemovedListItemChange.class, changes.get(0));
+        final var removed = assertInstanceOf(RemovedListItemChange.class, changes.getFirst());
         assertSame(item4, removed.getOldItem());
         assertEquals(3, removed.getOldPosition());
         final var inserted = assertInstanceOf(InsertedListItemChange.class, changes.get(1));
@@ -286,7 +291,7 @@ class ReferenceDetectorsSanityTest {
     void detectChanges_whenCountingComparatorUsed_countsComparisons() {
         final var counting = new RandomListScenarios.CountingComparator();
         final var detector = new ReferenceListItemChangeDetector<>(counting, counting);
-        final var config = RandomListScenarios.Config.withoutDuplicates(16, 0.2, 0.2, 0.3, 0.3);
+        final var config = RandomListScenarios.Config.withoutDuplicates(SCENARIO_SIZE, 0.2, 0.2, 0.3, 0.3);
         final var scenario1 = RandomListScenarios.generate(RandomListScenarios.SEEDS[0], config);
         final var scenario2 = RandomListScenarios.generate(RandomListScenarios.SEEDS[0], config);
         assertEquals(scenario1, scenario2);
