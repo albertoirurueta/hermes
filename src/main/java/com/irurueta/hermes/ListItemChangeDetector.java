@@ -109,7 +109,13 @@ public class ListItemChangeDetector<T> extends AbstractListItemChangeDetector<T>
      */
     @Override
     protected boolean notContains(final List<T> items, final T item) {
-        return items.stream().noneMatch(other -> itemComparator.equals(other, item));
+        // A plain loop is used instead of a stream because this runs once per item, and streams are slower here.
+        for (final var other : items) {
+            if (itemComparator.equals(other, item)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

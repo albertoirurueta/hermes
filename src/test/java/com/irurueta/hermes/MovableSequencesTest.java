@@ -18,188 +18,16 @@ package com.irurueta.hermes;
 
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 import java.util.stream.IntStream;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * Tests {@link MovableSequences} against a plain {@link ArrayList} model.
+ * Tests the {@link MovableSequences} factory.
  */
 class MovableSequencesTest {
-
-    /**
-     * Seed of the random operation generator.
-     */
-    private static final long SEED = 12345L;
-
-    /**
-     * Number of random operations per model run.
-     */
-    private static final int OPERATIONS = 4000;
-
-    /**
-     * Initial sizes used in randomized runs.
-     */
-    private static final int[] INITIAL_SIZES = {0, 1, 2, 10, 300};
-
-    /**
-     * Number of items used to build a node pool for random runs.
-     */
-    private static final int POOL_SIZE = 400;
-
-    /**
-     * Value returned by {@code indexOf} when a node is not in the sequence.
-     */
-    private static final int NOT_FOUND = -1;
-
-    /**
-     * Index lower than the first valid position.
-     */
-    private static final int NEGATIVE_INDEX = -1;
-
-    /**
-     * Index greater than the size of a single-element sequence.
-     */
-    private static final int INDEX_BEYOND_END = 2;
-
-    /**
-     * Verifies that a long random sequence of removals and insertions keeps the sequence equal to the model.
-     */
-    @Test
-    void toList_whenRandomOperationsApplied_matchesModel() {
-        for (final var initialSize : INITIAL_SIZES) {
-            final var pool = nodes(POOL_SIZE);
-            final var model = new ArrayList<>(pool.subList(0, initialSize));
-            final var outside = new ArrayList<>(pool.subList(initialSize, pool.size()));
-            final var sequence = MovableSequences.create(new ArrayList<>(model));
-            final var random = new Random(SEED + initialSize);
-
-            for (var i = 0; i < OPERATIONS; i++) {
-                final var remove = !model.isEmpty() && (outside.isEmpty() || random.nextBoolean());
-                if (remove) {
-                    final var node = model.get(random.nextInt(model.size()));
-                    model.remove(node);
-                    outside.add(node);
-                    sequence.remove(node);
-                } else {
-                    final var node = outside.remove(random.nextInt(outside.size()));
-                    final var index = random.nextInt(model.size() + 1);
-                    model.add(index, node);
-                    sequence.insertAt(node, index);
-                }
-                assertEquals(model.size(), sequence.size());
-            }
-
-            assertSameOrder(model, sequence.toList());
-            for (var i = 0; i < model.size(); i++) {
-                assertEquals(i, sequence.indexOf(model.get(i)));
-            }
-            for (final var node : outside) {
-                assertEquals(NOT_FOUND, sequence.indexOf(node));
-            }
-        }
-    }
-
-    /**
-     * Verifies that an empty sequence has no nodes.
-     */
-    @Test
-    void size_whenEmpty_returnsZero() {
-        final var sequence = MovableSequences.create(List.<Node>of());
-
-        assertEquals(0, sequence.size());
-        assertEquals(List.of(), sequence.toList());
-        assertEquals(NOT_FOUND, sequence.indexOf(new Node(0)));
-    }
-
-    /**
-     * Verifies boundary insertions and removal of the last node.
-     */
-    @Test
-    void insertAt_whenAtBoundaries_placesNodesAndRemoveLastWorks() {
-        final var pool = nodes(4);
-        final var sequence = MovableSequences.create(List.of(pool.getFirst()));
-
-        sequence.insertAt(pool.get(1), 0);
-        sequence.insertAt(pool.get(2), sequence.size());
-        sequence.insertAt(pool.get(3), 1);
-
-        assertSameOrder(List.of(pool.get(1), pool.get(3), pool.get(0), pool.get(2)), sequence.toList());
-
-        sequence.remove(pool.get(2));
-        sequence.remove(pool.get(1));
-
-        assertSameOrder(List.of(pool.get(3), pool.get(0)), sequence.toList());
-        assertEquals(1, sequence.indexOf(pool.get(0)));
-    }
-
-    /**
-     * Verifies that a single-element sequence can be emptied and refilled.
-     */
-    @Test
-    void remove_whenOneElement_leavesEmptySequence() {
-        final var node = new Node(0);
-        final var sequence = MovableSequences.create(List.of(node));
-
-        sequence.remove(node);
-        assertEquals(0, sequence.size());
-
-        sequence.insertAt(node, 0);
-        assertEquals(0, sequence.indexOf(node));
-    }
-
-    /**
-     * Verifies that nodes are located by identity and not by equality.
-     */
-    @Test
-    void indexOf_whenEqualButDistinctNode_usesIdentity() {
-        final var first = new Node(1);
-        final var second = new Node(1);
-        final var sequence = MovableSequences.create(List.of(first));
-
-        assertEquals(0, sequence.indexOf(first));
-        assertEquals(NOT_FOUND, sequence.indexOf(second));
-    }
-
-    /**
-     * Verifies that removing a node that is not in the sequence is rejected.
-     */
-    @Test
-    void remove_whenNodeIsAbsent_throwsIllegalArgumentException() {
-        final var sequence = MovableSequences.create(List.of(new Node(0)));
-        final var absent = new Node(1);
-
-        assertThrows(IllegalArgumentException.class, () -> sequence.remove(absent));
-    }
-
-    /**
-     * Verifies that inserting at a position outside the valid range is rejected.
-     */
-    @Test
-    void insertAt_whenPositionIsInvalid_throwsIllegalArgumentException() {
-        final var sequence = MovableSequences.create(List.of(new Node(0)));
-        final var absent = new Node(1);
-
-        assertThrows(IllegalArgumentException.class, () -> sequence.insertAt(absent, NEGATIVE_INDEX));
-        assertThrows(IllegalArgumentException.class, () -> sequence.insertAt(absent, INDEX_BEYOND_END));
-    }
-
-    /**
-     * Verifies that inserting a node that is already in the sequence is rejected.
-     */
-    @Test
-    void insertAt_whenNodeIsPresent_throwsIllegalArgumentException() {
-        final var present = new Node(0);
-        final var sequence = MovableSequences.create(List.of(present));
-
-        assertThrows(IllegalArgumentException.class, () -> sequence.insertAt(present, 0));
-    }
 
     /**
      * Verifies that a null initial list is rejected.
@@ -232,22 +60,9 @@ class MovableSequencesTest {
     }
 
     /**
-     * Asserts two lists contain the same instances in the same order.
+     * Test node.
      *
-     * @param expected expected nodes.
-     * @param actual   actual nodes.
-     */
-    private static void assertSameOrder(final List<Node> expected, final List<Node> actual) {
-        assertEquals(expected.size(), actual.size());
-        for (var i = 0; i < expected.size(); i++) {
-            assertSame(expected.get(i), actual.get(i));
-        }
-    }
-
-    /**
-     * Test node whose equality is by value, so identity handling can be verified.
-     *
-     * @param id value used for equality.
+     * @param id identifier of the node.
      */
     record Node(int id) {
     }

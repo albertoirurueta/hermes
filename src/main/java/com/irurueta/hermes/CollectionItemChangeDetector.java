@@ -108,7 +108,13 @@ public class CollectionItemChangeDetector<T> extends AbstractCollectionItemChang
      */
     @Override
     protected boolean notContains(final Collection<T> items, final T item) {
-        return items.stream().noneMatch(other -> itemComparator.equals(other, item));
+        // A plain loop is used instead of a stream because this runs once per item, and streams are slower here.
+        for (final var other : items) {
+            if (itemComparator.equals(other, item)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

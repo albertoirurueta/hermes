@@ -129,13 +129,13 @@ class ArrayListMovableSequenceTest {
         sequence.insertAt(pool.get(2), sequence.size());
         sequence.insertAt(pool.get(3), 1);
 
-        assertSameOrder(List.of(pool.get(1), pool.get(3), pool.get(0), pool.get(2)), sequence.toList());
+        assertSameOrder(List.of(pool.get(1), pool.get(3), pool.getFirst(), pool.get(2)), sequence.toList());
 
         sequence.remove(pool.get(2));
         sequence.remove(pool.get(1));
 
-        assertSameOrder(List.of(pool.get(3), pool.get(0)), sequence.toList());
-        assertEquals(1, sequence.indexOf(pool.get(0)));
+        assertSameOrder(List.of(pool.get(3), pool.getFirst()), sequence.toList());
+        assertEquals(1, sequence.indexOf(pool.getFirst()));
     }
 
     /**
@@ -216,10 +216,10 @@ class ArrayListMovableSequenceTest {
         final var nodes = nodes(4);
         final var sequence = new ArrayListMovableSequence<>(nodes);
 
-        sequence.move(nodes.get(0), 0, 3);
+        sequence.move(nodes.getFirst(), 0, 3);
         sequence.move(nodes.get(2), 1, 0);
 
-        assertSameOrder(List.of(nodes.get(2), nodes.get(1), nodes.get(3), nodes.get(0)), sequence.toList());
+        assertSameOrder(List.of(nodes.get(2), nodes.get(1), nodes.get(3), nodes.getFirst()), sequence.toList());
     }
 
     /**

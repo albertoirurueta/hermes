@@ -123,6 +123,7 @@ class AbstractCollectionItemChangeDetectorTest {
         assertEquals(ITEM_A, change.getOldItem());
         assertEquals(ITEM_A, change.getNewItem());
     }
+
     /**
      * Verifies that the provided inputs are not modified.
      */

@@ -18,9 +18,12 @@ package com.irurueta.hermes;
 
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.util.Properties;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
@@ -41,45 +44,33 @@ class BuildInfoTest {
     }
 
     /**
-     * Verifies that the build number can be read; it may be null outside CI.
+     * Verifies that the build number is the one in the build properties, which may be missing outside CI.
      */
     @Test
-    void getBuildNumber_whenBuildInfoIsLoaded_returnsValueOrNull() {
+    void getBuildNumber_whenBuildInfoIsLoaded_returnsValueFromProperties() throws IOException {
         final var info = BuildInfo.getInstance();
 
-        final var buildNumber = info.getBuildNumber();
-
-        if (buildNumber != null) {
-            Logger.getGlobal().log(Level.INFO, "Build number: {0}", buildNumber);
-        }
+        assertEquals(loadProperty("BUILD_NUMBER"), info.getBuildNumber());
     }
 
     /**
-     * Verifies that the commit can be read; it may be null outside CI.
+     * Verifies that the commit is the one in the build properties, which may be missing outside CI.
      */
     @Test
-    void getCommit_whenBuildInfoIsLoaded_returnsValueOrNull() {
+    void getCommit_whenBuildInfoIsLoaded_returnsValueFromProperties() throws IOException {
         final var info = BuildInfo.getInstance();
 
-        final var commit = info.getCommit();
-
-        if (commit != null) {
-            Logger.getGlobal().log(Level.INFO, "Commit: {0}", commit);
-        }
+        assertEquals(loadProperty("COMMIT"), info.getCommit());
     }
 
     /**
-     * Verifies that the branch can be read; it may be null outside CI.
+     * Verifies that the branch is the one in the build properties, which may be missing outside CI.
      */
     @Test
-    void getBranch_whenBuildInfoIsLoaded_returnsValueOrNull() {
+    void getBranch_whenBuildInfoIsLoaded_returnsValueFromProperties() throws IOException {
         final var info = BuildInfo.getInstance();
 
-        final var branch = info.getBranch();
-
-        if (branch != null) {
-            Logger.getGlobal().log(Level.INFO, "Branch: {0}", branch);
-        }
+        assertEquals(loadProperty("BRANCH"), info.getBranch());
     }
 
     /**
@@ -132,5 +123,20 @@ class BuildInfoTest {
 
         assertNotNull(version);
         Logger.getGlobal().log(Level.INFO, "Version: {0}", version);
+    }
+
+    /**
+     * Loads a property from the generated build properties file.
+     *
+     * @param key key of the property.
+     * @return value of the property, or null if it is missing.
+     * @throws IOException if the file cannot be read.
+     */
+    private static String loadProperty(final String key) throws IOException {
+        try (var stream = BuildInfo.class.getResourceAsStream("build-info.properties")) {
+            final var properties = new Properties();
+            properties.load(stream);
+            return properties.getProperty(key);
+        }
     }
 }
