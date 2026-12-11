@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MatchingListEngine.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:hermes</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.hermes</a> &gt; <span class="el_source">MatchingListEngine.java</span></div><h1>MatchingListEngine.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2025 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.hermes;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BiPredicate;
+
+/**
+ * Optimized snapshot list change detection engine driven by an {@link ItemMatcher}.
+ * Identities are matched once and removes, inserts, moves and updates are derived from the resulting
+ * {@link IdentityMatching}, returning exactly the same changes in the same order as the hook-driven engine.
+ * Positions refer to the old or new list as given, so no list is modified between phases.
+ *
+ * @param &lt;T&gt; type of items.
+ */
+final class MatchingListEngine&lt;T&gt; implements ListChangeEngine&lt;T&gt; {
+
+    /**
+     * Matcher resolving identities between old and new items.
+     */
+    private final ItemMatcher&lt;T&gt; matcher;
+
+    /**
+     * Determines whether the content of a new item differs from its matching old item.
+     */
+    private final BiPredicate&lt;T, T&gt; hasContentChanged;
+
+    /**
+     * Constructor.
+     *
+     * @param matcher matcher resolving identities.
+     * @param hasContentChanged determines whether new item content differs from old item content.
+     * @throws IllegalArgumentException if any parameter is null.
+     */
+<span class="fc" id="L49">    MatchingListEngine(final ItemMatcher&lt;T&gt; matcher, final BiPredicate&lt;T, T&gt; hasContentChanged) {</span>
+<span class="fc bfc" id="L50" title="All 4 branches covered.">        if (matcher == null || hasContentChanged == null) {</span>
+<span class="fc" id="L51">            throw new IllegalArgumentException(&quot;matcher and hasContentChanged are required&quot;);</span>
+        }
+<span class="fc" id="L53">        this.matcher = matcher;</span>
+<span class="fc" id="L54">        this.hasContentChanged = hasContentChanged;</span>
+<span class="fc" id="L55">    }</span>
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public List&lt;ListItemChange&gt; detect(final List&lt;T&gt; newItems, final List&lt;T&gt; oldItems) {
+<span class="fc" id="L62">        final var matching = matcher.match(newItems, oldItems, false);</span>
+<span class="fc" id="L63">        final var changes = new ArrayList&lt;ListItemChange&gt;(initialCapacity(matching));</span>
+<span class="fc" id="L64">        addRemoves(changes, oldItems, matching);</span>
+<span class="fc" id="L65">        addInserts(changes, newItems, matching);</span>
+<span class="fc" id="L66">        addMoves(changes, newItems, oldItems, matching);</span>
+<span class="fc" id="L67">        addUpdates(changes, newItems, oldItems, matching);</span>
+<span class="fc" id="L68">        return changes;</span>
+    }
+
+    /**
+     * Estimates the result size as the number of removes plus inserts.
+     *
+     * @param matching identity matching.
+     * @return initial capacity of the result list.
+     */
+    private static int initialCapacity(final IdentityMatching matching) {
+<span class="fc" id="L78">        var count = 0;</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        for (var i = 0; i &lt; matching.oldSize(); i++) {</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">            if (matching.isRemoved(i)) {</span>
+<span class="fc" id="L81">                count++;</span>
+            }
+        }
+<span class="fc bfc" id="L84" title="All 2 branches covered.">        for (var j = 0; j &lt; matching.newSize(); j++) {</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">            if (matching.isInserted(j)) {</span>
+<span class="fc" id="L86">                count++;</span>
+            }
+        }
+<span class="fc" id="L89">        return count;</span>
+    }
+
+    /**
+     * Adds removed changes in old order.
+     *
+     * @param changes result list.
+     * @param oldItems old items.
+     * @param matching identity matching.
+     */
+    private void addRemoves(final List&lt;ListItemChange&gt; changes, final List&lt;T&gt; oldItems,
+                            final IdentityMatching matching) {
+<span class="fc bfc" id="L101" title="All 2 branches covered.">        for (var i = 0; i &lt; oldItems.size(); i++) {</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">            if (matching.isRemoved(i)) {</span>
+<span class="fc" id="L103">                changes.add(new RemovedListItemChange&lt;&gt;(oldItems.get(i), i));</span>
+            }
+        }
+<span class="fc" id="L106">    }</span>
+
+    /**
+     * Adds inserted changes in new order.
+     *
+     * @param changes result list.
+     * @param newItems new items.
+     * @param matching identity matching.
+     */
+    private void addInserts(final List&lt;ListItemChange&gt; changes, final List&lt;T&gt; newItems,
+                            final IdentityMatching matching) {
+<span class="fc bfc" id="L117" title="All 2 branches covered.">        for (var j = 0; j &lt; newItems.size(); j++) {</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">            if (matching.isInserted(j)) {</span>
+<span class="fc" id="L119">                changes.add(new InsertedListItemChange&lt;&gt;(newItems.get(j), j));</span>
+            }
+        }
+<span class="fc" id="L122">    }</span>
+
+    /**
+     * Adds moved changes in old order, for surviving items whose first identical new position differs.
+     *
+     * @param changes result list.
+     * @param newItems new items.
+     * @param oldItems old items.
+     * @param matching identity matching.
+     */
+    private void addMoves(final List&lt;ListItemChange&gt; changes, final List&lt;T&gt; newItems, final List&lt;T&gt; oldItems,
+                          final IdentityMatching matching) {
+<span class="fc bfc" id="L134" title="All 2 branches covered.">        for (var i = 0; i &lt; oldItems.size(); i++) {</span>
+<span class="fc" id="L135">            final var pos2 = matching.matchedNewIndex(i);</span>
+<span class="fc bfc" id="L136" title="All 4 branches covered.">            if (pos2 &gt;= 0 &amp;&amp; i != pos2) {</span>
+<span class="fc" id="L137">                changes.add(new MovedListItemChange&lt;&gt;(oldItems.get(i), newItems.get(pos2), i, pos2));</span>
+            }
+        }
+<span class="fc" id="L140">    }</span>
+
+    /**
+     * Adds updated changes in new order, for matched items whose content changed.
+     *
+     * @param changes result list.
+     * @param newItems new items.
+     * @param oldItems old items.
+     * @param matching identity matching.
+     */
+    private void addUpdates(final List&lt;ListItemChange&gt; changes, final List&lt;T&gt; newItems, final List&lt;T&gt; oldItems,
+                            final IdentityMatching matching) {
+<span class="fc bfc" id="L152" title="All 2 branches covered.">        for (var j = 0; j &lt; newItems.size(); j++) {</span>
+<span class="fc" id="L153">            final var oldPos = matching.matchedOldIndex(j);</span>
+<span class="fc bfc" id="L154" title="All 2 branches covered.">            if (oldPos &gt;= 0) {</span>
+<span class="fc" id="L155">                final var oldItem = oldItems.get(oldPos);</span>
+<span class="fc" id="L156">                final var newItem = newItems.get(j);</span>
+<span class="fc bfc" id="L157" title="All 2 branches covered.">                if (hasContentChanged.test(newItem, oldItem)) {</span>
+<span class="fc" id="L158">                    changes.add(new UpdatedListItemChange&lt;&gt;(oldItem, newItem, j));</span>
+                }
+            }
+        }
+<span class="fc" id="L162">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

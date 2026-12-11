@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Algorithms and Performance :: Hermes</title>
+    <meta name="description" content="How Hermes detectors match items, derive removed, inserted, moved, and updated changes, replay sequential moves with an order-statistic tree, and which constructor to choose for performance.">
+    <meta name="keywords" content="Hermes algorithms, identity matching, key extractor, hash matching, treap, sequential moves, complexity, performance, duplicate identities">
+    <meta name="generator" content="Antora 3.2.2">
+    <link rel="stylesheet" href="../../_/css/site.css">
+    <link rel="stylesheet" href="../../pagefind/pagefind-ui.css">
+    <link rel="stylesheet" href="../../_/css/pagefind-site.css">
+<link rel="icon" type="image/svg+xml" href="../../_/img/logo.svg">
+  </head>
+  <body class="article">
+<script type="module">import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs'; mermaid.initialize({"startOnLoad":true}); </script><header class="header">
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <a class="navbar-item" href="../.."><img src="../../_/img/logo.svg" alt="Hermes" class="navbar-brand-logo">Hermes</a>
+      <div class="navbar-item search hide-for-print">
+        <div id="search"></div>
+      </div>
+    </div>
+  </nav>
+</header>
+<div class="body">
+<div class="nav-container" data-component="hermes" data-version="1.4.1">
+  <aside class="nav">
+    <div class="panels">
+<div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+    <button class="nav-menu-toggle" aria-label="Toggle expand/collapse all" style="display: none"></button>
+    <h3 class="title"><a href="index.html">Hermes</a></h3>
+<ul class="nav-list">
+  <li class="nav-item" data-depth="0">
+<ul class="nav-list">
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="index.html">Hermes</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="whats-new.html">What&#8217;s New</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="getting-started.html">Getting Started</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="detectors.html">Choosing a Detector</a>
+  </li>
+  <li class="nav-item is-current-page" data-depth="1">
+    <a class="nav-link" href="algorithms.html">Algorithms and Performance</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="examples.html">Examples</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="change-results.html">Change Results</a>
+  </li>
+  <li class="nav-item" data-depth="1">
+    <a class="nav-link" href="reference.html">Reference</a>
+  </li>
+</ul>
+  </li>
+</ul>
+  </nav>
+</div>
+<div class="nav-panel-explore" data-panel="explore">
+  <div class="context">
+    <span class="title">Hermes</span>
+    <span class="version">1.4.1</span>
+  </div>
+  <ul class="components">
+    <li class="component is-current">
+      <div class="title"><a href="index.html">Hermes</a></div>
+      <ul class="versions">
+        <li class="version is-current is-latest">
+          <a href="index.html">1.4.1</a>
+        </li>
+      </ul>
+    </li>
+  </ul>
+</div>
+    </div>
+  </aside>
+</div>
+<main class="article">
+<div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+  <a href="index.html" class="home-link"></a>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li><a href="index.html">Hermes</a></li>
+    <li><a href="algorithms.html">Algorithms and Performance</a></li>
+  </ul>
+</nav>
+<div class="edit-this-page"><a href="https://github.com/albertoirurueta/hermes/edit/develop/docs/modules/ROOT/pages/algorithms.adoc">Edit this Page</a></div>
+</div>
+  <div class="content">
+<aside class="toc sidebar" data-title="Contents" data-levels="2">
+  <div class="toc-menu"></div>
+</aside>
+<article class="doc" data-pagefind-body>
+<span data-pagefind-filter="component[data-component]" data-component="Hermes" hidden></span>
+<h1 class="page">Algorithms and Performance</h1>
+<div id="preamble">
+<div class="sectionbody">
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+This documentation was generated with the assistance of AI. Please report any inaccuracies.
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>All six detectors return exactly the same changes, in the same order, as earlier Hermes versions.
+Only the internal algorithms changed, and one additive constructor per detector lets you opt in to near-linear matching.
+This page explains every algorithm, its cost, and its limits.</p>
+</div>
+<div class="paragraph">
+<p>"Identical" here means identical returned changes (type, referenced items, positions, order) when the comparators have no side effects and identity is a symmetric equivalence relation.
+The number and argument order of identity comparator calls may differ from earlier versions.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_pipeline"><a class="anchor" href="#_pipeline"></a>Pipeline</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Every detector copies both inputs defensively, then hands them to an internal engine.
+The engine matches items by identity once, and then derives each kind of change from that single matching.</p>
+</div>
+<div class="imageblock"><div class="mermaid content" style=" ">flowchart TD
+    input["detectChanges(newItems, oldItems)"] --> copy["Validate and copy both inputs"]
+    copy --> exact{"Subclass overrides notContains or indexOf?"}
+    exact -->|"no"| matching["Matching engine"]
+    exact -->|"yes"| hook["Hook-driven engine"]
+    matching --> matcher["Identity matching"]
+    matcher --> removes["Removes"]
+    removes --> inserts["Inserts"]
+    inserts --> moves["Moves (lists only)"]
+    moves --> updates["Updates"]
+    hook --> original["Original algorithm using protected hooks"]</div></div>
+<div class="paragraph">
+<p>The matching engine is used by the six built-in classes and by subclasses that do not replace the identity hooks.
+A user subclass that overrides <code>notContains</code> or <code>indexOf</code> keeps the original hook-driven algorithm, so its behavior does not change.
+Overriding only <code>hasContentChanged</code> keeps the matching engine, which calls that hook to decide updates.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_identity_matching"><a class="anchor" href="#_identity_matching"></a>Identity Matching</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Matching produces three integer arrays.
+For old item <code>i</code> and new item <code>j</code>:</p>
+</div>
+<div class="dlist">
+<dl>
+<dt class="hdlist1"><code>oldToNew[i]</code></dt>
+<dd>
+<p>Index of the first new item identical to <code>old[i]</code>, or -1 when the item was removed.</p>
+</dd>
+<dt class="hdlist1"><code>newToOld[j]</code></dt>
+<dd>
+<p>Index of the first old item identical to <code>new[j]</code>, or -1 when the item was inserted.</p>
+</dd>
+<dt class="hdlist1"><code>newFirst[j]</code></dt>
+<dd>
+<p>For a new item without an old match, the index of the first identical new item (used to avoid inserting repeated identities twice).</p>
+</dd>
+</dl>
+</div>
+<div class="sect2">
+<h3 id="_predicate_matcher"><a class="anchor" href="#_predicate_matcher"></a>Predicate Matcher</h3>
+<div class="paragraph">
+<p>Used by the comparator constructors and by the <code>ComparableItem</code> no-argument constructors, where identity is <code>equals</code>.
+It walks the old by new matrix once.
+A pair is skipped when both its old row and its new column are already matched, which is exact for an equivalence relation.</p>
+</div>
+<div class="paragraph">
+<p>The predicate matcher is still O(n * m) in the worst case, and on unchanged input it still compares the full matrix because nothing can be skipped before it matches.
+Its benefit is a smaller constant: it needs fewer identity comparisons than the previous implementation (measured about 1.5x to 4x fewer, depending on detector and change profile) and no repeated scans per phase.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_key_matcher"><a class="anchor" href="#_key_matcher"></a>Key Matcher</h3>
+<div class="paragraph">
+<p>Used by the constructors that take an identity key extractor.
+The key of every item is computed once (n + m calls) and matching works on the precomputed keys, never calling the identity comparator.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Below 16 items on either side, a linear scan over the key arrays with <code>Objects.equals</code> is used.</p>
+</li>
+<li>
+<p>From 16 items, first-index <code>HashMap</code> maps are built for both lists (<code>putIfAbsent</code>), and the arrays are filled in O(n + m) expected time.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>A null key is a valid key, equal to other null keys.</p>
+</div>
+<div class="imageblock"><div class="mermaid content" style=" ">flowchart LR
+    oldItems["Old items"] --> oldKeys["Compute old keys"]
+    newItems["New items"] --> newKeys["Compute new keys"]
+    oldKeys --> size{"At least 16 items?"}
+    newKeys --> size
+    size -->|"no"| linear["Linear scan of key arrays"]
+    size -->|"yes"| hash["First-index hash maps"]
+    linear --> arrays["oldToNew, newToOld, newFirst"]
+    hash --> arrays</div></div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_deriving_changes"><a class="anchor" href="#_deriving_changes"></a>Deriving Changes</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>All derivations read the matching arrays.</p>
+</div>
+<div class="sect2">
+<h3 id="_collection_detectors"><a class="anchor" href="#_collection_detectors"></a>Collection detectors</h3>
+<div class="ulist">
+<ul>
+<li>
+<p>Removed: every old item with <code>oldToNew[i] == -1</code>, in old order.</p>
+</li>
+<li>
+<p>Inserted: every new item with <code>newToOld[j] == -1</code> that is the first of its identity in the new collection.</p>
+</li>
+<li>
+<p>Updated: for each new item in order, compared with its matched old item (or with the first identical new item, for repeated inserted identities), when the content comparator reports a change.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Output order is removals, insertions, updates.
+No moves are reported because order is not meaningful.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_snapshot_list_detectors"><a class="anchor" href="#_snapshot_list_detectors"></a>Snapshot list detectors</h3>
+<div class="paragraph">
+<p><code>ListItemChangeDetector</code> and <code>ComparableListItemChangeDetector</code> report positions in the old and new lists as given, so no state is carried between phases.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Removed at old index <code>i</code> when <code>oldToNew[i] == -1</code>.</p>
+</li>
+<li>
+<p>Inserted at new index <code>j</code> when <code>newToOld[j] == -1</code>.</p>
+</li>
+<li>
+<p>Moved when <code>oldToNew[i] &gt;= 0</code> and differs from <code>i</code>.</p>
+</li>
+<li>
+<p>Updated at new index <code>j</code> when matched and content changed.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Output order is removals, insertions, moves, updates.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_sequential_list_detectors"><a class="anchor" href="#_sequential_list_detectors"></a>Sequential list detectors</h3>
+<div class="paragraph">
+<p><code>SequentialListItemChangeDetector</code> and <code>ComparableSequentialListItemChangeDetector</code> report positions as if each change is applied in turn to the old list.</p>
+</div>
+<div class="dlist">
+<dl>
+<dt class="hdlist1">Removal positions</dt>
+<dd>
+<p>The position of a removed item is its rank among the surviving old items seen so far, which equals its position after earlier removals.</p>
+</dd>
+<dt class="hdlist1">Insertion positions</dt>
+<dd>
+<p>Survivors and inserted items are merged in one pass.
+For each inserted new index <code>j</code>, survivors are copied to the output while it is shorter than <code>j</code>; the insert position is the current output size (never beyond it), and then the item is appended.
+This O(n + m) merge yields the same positions as repeated <code>remove(i)</code> and <code>add(i, item)</code> calls on an array list, without shifting elements.</p>
+</dd>
+<dt class="hdlist1">Move replay</dt>
+<dd>
+<p>After removals and inserts the working list holds every item.
+Each item, taken in the order of that snapshot, is moved to its target new index when its current position differs, and the working list is updated before the next item is examined.
+Cascading moves are kept: <code>[A, B, C, D]</code> to <code>[D, A, B, C]</code> reports four moves, as before.</p>
+</dd>
+<dt class="hdlist1">Updates</dt>
+<dd>
+<p>As for the other families, reported at the new index.</p>
+</dd>
+</dl>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_order_statistic_sequence"><a class="anchor" href="#_order_statistic_sequence"></a>Order-statistic sequence</h3>
+<div class="paragraph">
+<p>Replaying moves needs the current position of an item, then removal and re-insertion at another position.
+On an array list each of these is O(N), so the replay would be quadratic.
+Hermes replays on a sequence abstraction with two implementations.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 50%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Implementation</th>
+<th class="tableblock halign-left valign-top">Used when</th>
+<th class="tableblock halign-left valign-top">Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Array-list sequence</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Fewer than 1024 items</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">O(N) per operation, but the lowest constant for small N.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Treap sequence</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1024 items or more</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Implicit treap with subtree sizes and parent pointers; rank, removal, and insertion at an index are O(log N) expected.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>With a treap, the move replay costs O(N log N) overall.</p>
+</div>
+<div class="imageblock"><div class="mermaid content" style=" ">flowchart TD
+    merged["Merged list: survivors and inserts"] --> choose{"At least 1024 items?"}
+    choose -->|"no"| arr["Array-list sequence"]
+    choose -->|"yes"| treap["Treap sequence"]
+    arr --> loop["For each item in snapshot order"]
+    treap --> loop
+    loop --> rank["Rank of item = current position"]
+    rank --> diff{"Position differs from target?"}
+    diff -->|"yes"| move["Emit Moved, remove, insert at target"]
+    diff -->|"no"| next["Next item"]
+    move --> next</div></div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_duplicate_identities"><a class="anchor" href="#_duplicate_identities"></a>Duplicate Identities</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Items with the same identity inside one list are legal, and results are preserved exactly.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Collection and snapshot detectors need no special handling, because first-match semantics are built into the matching arrays.</p>
+</li>
+<li>
+<p>Sequential detectors detect duplicates among surviving old items for free (two survivors mapping to the same new index).
+In that case the whole run falls back to the original algorithm.
+A detector created with an identity key extractor runs that fallback comparing keys, so the identity comparator is still never consulted, but the run is quadratic instead of linear.
+This is a rare path, and it costs one extra matching pass followed by the original quadratic work, so on duplicate-heavy sequential input the predicate detector can perform more identity comparisons than the previous version, at small and large sizes alike.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_size_based_strategy"><a class="anchor" href="#_size_based_strategy"></a>Size-Based Strategy</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Two thresholds select the data structure.
+They come from JMH measurements on one machine (JDK 21) and are rounded to simple values.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 60%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Threshold</th>
+<th class="tableblock halign-left valign-top">Value</th>
+<th class="tableblock halign-left valign-top">Rationale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Hash matching minimum</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">16 items</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Hash and linear key matching tie at 8 items; hash is about 2.3x faster at 16 and about 25x faster at 256.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Treap sequence minimum</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1024 items</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The array sequence wins at 64 and 256 items; the treap wins from 1024 (about 5.5x at 4096, 18x at 16384).</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Measurements are noisy (single fork, differences below about 30% are not significant) and the crossover for the treap between 256 and 1024 was not measured more finely.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_complexity"><a class="anchor" href="#_complexity"></a>Complexity</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 16.6666%;">
+<col style="width: 16.6666%;">
+<col style="width: 33.3335%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Detector family</th>
+<th class="tableblock halign-left valign-top">Predicate constructors</th>
+<th class="tableblock halign-left valign-top">Key extractor constructors</th>
+<th class="tableblock halign-left valign-top">Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Collection</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">O(n * m) comparisons</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">O(n + m) expected</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Smaller constant than before for predicates.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Snapshot list</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">O(n * m) comparisons</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">O(n + m) expected</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No positional shifting.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Sequential list</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">O(n * m) matching plus O(N log N) moves</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">O(n + m) matching plus O(N log N) moves</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Moves use the treap from 1024 items. Duplicate survivors trigger the original algorithm.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Here <code>n</code> and <code>m</code> are the old and new sizes and <code>N</code> is the size of the working list after removals and inserts.
+In measurements, quadrupling the item count from 8192 to 32768 cost about 4.4x in key mode (consistent with near-linear scaling), while predicate mode grows roughly 18x.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_choosing_a_constructor"><a class="anchor" href="#_choosing_a_constructor"></a>Choosing a Constructor</h2>
+<div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p>If you can compute a stable key for identity (an id, for example), pass it as the extractor.
+The key must be consistent with identity: items are identical exactly when their keys are equal.
+With a key extractor the identity comparator is not called.</p>
+</li>
+<li>
+<p>If identity is not expressible as a key, use the comparator or <code>ComparableItem</code> constructors.
+They are correct for any equivalence relation and faster than before, but remain quadratic on large unchanged inputs.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_worked_examples"><a class="anchor" href="#_worked_examples"></a>Worked Examples</h2>
+<div class="sectionbody">
+<div class="sect2">
+<h3 id="_collection"><a class="anchor" href="#_collection"></a>Collection</h3>
+<div class="paragraph">
+<p>Old <code>[1:a, 2:b, 3:c]</code>, new <code>[2:b2, 3:c, 4:d]</code> (id:content).
+Matching gives <code>oldToNew = [-1, 0, 1]</code> and <code>newToOld = [1, 2, -1]</code>.
+Result: Removed 1, Inserted 4, Updated 2 (content <code>b</code> to <code>b2</code>).</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_snapshot_list"><a class="anchor" href="#_snapshot_list"></a>Snapshot list</h3>
+<div class="paragraph">
+<p>Old <code>[A, B, C]</code>, new <code>[C, B, A]</code>.
+Matching gives <code>oldToNew = [2, 1, 0]</code>.
+Result: Moved A from 0 to 2, Moved C from 2 to 0.
+B is not moved because its index is unchanged.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_sequential_list"><a class="anchor" href="#_sequential_list"></a>Sequential list</h3>
+<div class="paragraph">
+<p>Old <code>[A, B, C, D]</code>, new <code>[D, A, B, C]</code>, no removes or inserts.
+The merged list is <code>[A, B, C, D]</code> with target indices <code>[1, 2, 3, 0]</code>.
+Replay on the working list:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>A is at 0 and its target is 1: Moved 0 to 1, list becomes <code>[B, A, C, D]</code>.</p>
+</li>
+<li>
+<p>B is at 0 and its target is 2: Moved 0 to 2, list becomes <code>[A, C, B, D]</code>.</p>
+</li>
+<li>
+<p>C is at 1 and its target is 3: Moved 1 to 3, list becomes <code>[A, B, D, C]</code>.</p>
+</li>
+<li>
+<p>D is at 2 and its target is 0: Moved 2 to 0, list becomes <code>[D, A, B, C]</code>.</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>Four moves are reported, exactly as in earlier versions; the new implementation only finds each position faster.</p>
+</div>
+</div>
+</div>
+</div>
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>Made with ♥ from <strong>BCN</strong></p>
+</footer>
+<script id="site-script" src="../../_/js/site.js" data-ui-root-path="../../_"></script>
+<script async src="../../_/js/vendor/highlight.js"></script>
+<script defer src="../../pagefind/pagefind-ui.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var el = document.getElementById('search')
+    if (!el || typeof PagefindUI === 'undefined') return
+    new PagefindUI({ element: '#search', showSubResults: true })
+    el.classList.add('is-ready')
+  })
+</script>
+  </body>
+</html>
