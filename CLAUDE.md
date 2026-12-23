@@ -121,6 +121,10 @@ just the `*ItemChangeAction` enum; callers downcast to the specific subtype to a
 the `validate` phase in `pom.xml` (captures version, commit, branch, timestamp from CI env vars). Don't hand-edit
 `src/main/resources/com/irurueta/hermes/build-info.properties` — it's regenerated on every Maven build.
 
+`maven-enforcer-plugin` (`requireReleaseDeps`, `validate` phase) fails the build when the project version is a release
+and any dependency, in any scope and including transitive ones, is a SNAPSHOT. `-SNAPSHOT` builds are not affected.
+Replace SNAPSHOT dependencies with released versions before a release.
+
 ## Conventions
 
 - Public API methods validate arguments and throw `IllegalArgumentException` on null/invalid input rather than
