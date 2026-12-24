@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HookDrivenSequentialListEngine.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:hermes</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.hermes</a> &gt; <span class="el_source">HookDrivenSequentialListEngine.java</span></div><h1>HookDrivenSequentialListEngine.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2025 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.hermes;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BiPredicate;
+import java.util.function.ToIntBiFunction;
+
+/**
+ * Original sequential list change detection pipeline, driven by the identity and content hooks of a detector.
+ * It is used for user subclasses overriding the protected hooks of a detector, and as the fallback of the optimized
+ * engine when identities are duplicated.
+ * Pipeline: removes, inserts, moves and updates. Reported positions assume changes are applied one after another to
+ * the old list, so the old items list received by {@link #detect(List, List)} is modified.
+ * Each phase scans lists using the hooks, so cost is O(n * m) hook calls plus positional shifting.
+ *
+ * @param &lt;T&gt; type of items.
+ */
+final class HookDrivenSequentialListEngine&lt;T&gt; implements ListChangeEngine&lt;T&gt; {
+
+    /**
+     * Determines whether the content of a new item differs from its matching old item.
+     */
+    private final BiPredicate&lt;T, T&gt; hasContentChanged;
+
+    /**
+     * Determines whether a list does not contain an item (by identity).
+     */
+    private final BiPredicate&lt;List&lt;T&gt;, T&gt; notContains;
+
+    /**
+     * Finds the first index of an item (by identity) in a list.
+     */
+    private final ToIntBiFunction&lt;List&lt;T&gt;, T&gt; indexOf;
+
+    /**
+     * Constructor.
+     *
+     * @param hasContentChanged determines whether new item content differs from old item content.
+     * @param notContains determines whether a list does not contain an item.
+     * @param indexOf finds the first index of an item in a list, or -1.
+     */
+    HookDrivenSequentialListEngine(final BiPredicate&lt;T, T&gt; hasContentChanged,
+                                   final BiPredicate&lt;List&lt;T&gt;, T&gt; notContains,
+<span class="fc" id="L59">                                   final ToIntBiFunction&lt;List&lt;T&gt;, T&gt; indexOf) {</span>
+<span class="fc" id="L60">        this.hasContentChanged = hasContentChanged;</span>
+<span class="fc" id="L61">        this.notContains = notContains;</span>
+<span class="fc" id="L62">        this.indexOf = indexOf;</span>
+<span class="fc" id="L63">    }</span>
+
+    /**
+     * {@inheritDoc}
+     * The given old items list is modified while detecting changes.
+     */
+    @Override
+    public List&lt;ListItemChange&gt; detect(final List&lt;T&gt; newItems, final List&lt;T&gt; oldItems) {
+<span class="fc" id="L71">        final var changes = new ArrayList&lt;ListItemChange&gt;();</span>
+<span class="fc" id="L72">        changes.addAll(removes(newItems, oldItems));</span>
+<span class="fc" id="L73">        changes.addAll(inserts(newItems, oldItems));</span>
+<span class="fc" id="L74">        changes.addAll(moves(newItems, oldItems));</span>
+<span class="fc" id="L75">        changes.addAll(updates(newItems, oldItems));</span>
+<span class="fc" id="L76">        return changes;</span>
+    }
+
+    /**
+     * Builds removed changes and drops removed items from the old items list.
+     *
+     * @param newItems new items.
+     * @param oldItems old items, modified by this method.
+     * @return removed changes in old order.
+     */
+    private List&lt;RemovedListItemChange&lt;T&gt;&gt; removes(final List&lt;T&gt; newItems, final List&lt;T&gt; oldItems) {
+<span class="fc" id="L87">        final var removes = new ArrayList&lt;RemovedListItemChange&lt;T&gt;&gt;();</span>
+<span class="fc" id="L88">        var i = 0;</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">        while (i &lt; oldItems.size()) {</span>
+<span class="fc" id="L90">            final var oldItem = oldItems.get(i);</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">            if (notContains.test(newItems, oldItem)) {</span>
+                // removed items are dropped to avoid checking them again; same position is checked next
+<span class="fc" id="L93">                oldItems.remove(i);</span>
+<span class="fc" id="L94">                removes.add(new RemovedListItemChange&lt;&gt;(oldItem, i));</span>
+            } else {
+<span class="fc" id="L96">                i++;</span>
+            }
+<span class="fc" id="L98">        }</span>
+<span class="fc" id="L99">        return removes;</span>
+    }
+
+    /**
+     * Builds inserted changes and adds inserted items to the old items list.
+     *
+     * @param newItems new items.
+     * @param oldItems old items, modified by this method.
+     * @return inserted changes in new order.
+     */
+    private List&lt;InsertedListItemChange&lt;T&gt;&gt; inserts(final List&lt;T&gt; newItems, final List&lt;T&gt; oldItems) {
+<span class="fc" id="L110">        final var inserts = new ArrayList&lt;InsertedListItemChange&lt;T&gt;&gt;();</span>
+<span class="fc bfc" id="L111" title="All 2 branches covered.">        for (var i = 0; i &lt; newItems.size(); i++) {</span>
+<span class="fc" id="L112">            final var newItem = newItems.get(i);</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">            if (notContains.test(oldItems, newItem)) {</span>
+<span class="fc" id="L114">                final var pos = Math.min(i, oldItems.size());</span>
+<span class="fc" id="L115">                inserts.add(new InsertedListItemChange&lt;&gt;(newItem, pos));</span>
+                // old items resemble new items so that later moves and changes are detected at proper positions
+<span class="fc" id="L117">                oldItems.add(pos, newItem);</span>
+            }
+        }
+<span class="fc" id="L120">        return inserts;</span>
+    }
+
+    /**
+     * Builds moved changes, applying every move to the old items list.
+     *
+     * @param newItems new items.
+     * @param oldItems old items, modified by this method.
+     * @return moved changes.
+     */
+    private List&lt;MovedListItemChange&lt;T&gt;&gt; moves(final List&lt;T&gt; newItems, final List&lt;T&gt; oldItems) {
+<span class="fc" id="L131">        final var moves = new ArrayList&lt;MovedListItemChange&lt;T&gt;&gt;();</span>
+<span class="fc" id="L132">        final var itemsToMove = new ArrayList&lt;&gt;(oldItems);</span>
+<span class="fc bfc" id="L133" title="All 2 branches covered.">        for (final var item : itemsToMove) {</span>
+<span class="fc" id="L134">            final var pos1 = indexOf.applyAsInt(oldItems, item);</span>
+<span class="fc" id="L135">            final var pos2 = indexOf.applyAsInt(newItems, item);</span>
+<span class="pc bpc" id="L136" title="1 of 6 branches missed.">            if (pos2 &gt;= 0 &amp;&amp; pos2 &lt; itemsToMove.size() &amp;&amp; pos1 != pos2) {</span>
+<span class="fc" id="L137">                moves.add(new MovedListItemChange&lt;&gt;(oldItems.get(pos1), newItems.get(pos2), pos1, pos2));</span>
+<span class="fc" id="L138">                final var removedItem = oldItems.remove(pos1);</span>
+<span class="fc" id="L139">                oldItems.add(Math.min(pos2, oldItems.size()), removedItem);</span>
+            }
+<span class="fc" id="L141">        }</span>
+<span class="fc" id="L142">        return moves;</span>
+    }
+
+    /**
+     * Builds updated changes.
+     *
+     * @param newItems new items.
+     * @param oldItems old items, after removes, inserts and moves.
+     * @return updated changes in new order.
+     */
+    private List&lt;UpdatedListItemChange&lt;T&gt;&gt; updates(final List&lt;T&gt; newItems, final List&lt;T&gt; oldItems) {
+<span class="fc" id="L153">        final var changes = new ArrayList&lt;UpdatedListItemChange&lt;T&gt;&gt;();</span>
+<span class="fc bfc" id="L154" title="All 2 branches covered.">        for (var pos = 0; pos &lt; newItems.size(); pos++) {</span>
+<span class="fc" id="L155">            final var newItem = newItems.get(pos);</span>
+<span class="fc" id="L156">            final var oldPos = indexOf.applyAsInt(oldItems, newItem);</span>
+<span class="pc bpc" id="L157" title="1 of 2 branches missed.">            if (oldPos &gt;= 0) {</span>
+<span class="fc" id="L158">                final var oldItem = oldItems.get(oldPos);</span>
+<span class="fc bfc" id="L159" title="All 2 branches covered.">                if (hasContentChanged.test(newItem, oldItem)) {</span>
+<span class="fc" id="L160">                    changes.add(new UpdatedListItemChange&lt;&gt;(oldItem, newItem, pos));</span>
+                }
+            }
+        }
+<span class="fc" id="L164">        return changes;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

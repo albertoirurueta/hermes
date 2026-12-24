@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MovableSequences.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:hermes</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.hermes</a> &gt; <span class="el_source">MovableSequences.java</span></div><h1>MovableSequences.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2025 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.irurueta.hermes;
+
+import java.util.List;
+
+/**
+ * Factory of {@link MovableSequence} instances choosing the implementation by size.
+ */
+final class MovableSequences {
+
+    /**
+     * Utility class, not instantiable.
+     */
+    private MovableSequences() {
+    }
+
+    /**
+     * Creates a sequence holding the given nodes, array-based for small inputs and tree-based from
+     * {@link StrategyThresholds#TREE_SEQUENCE_MIN_ITEMS} nodes.
+     *
+     * @param initial initial nodes in order; copied.
+     * @param &lt;N&gt;     type of nodes.
+     * @return new movable sequence.
+     * @throws IllegalArgumentException if the list is null.
+     */
+    static &lt;N&gt; MovableSequence&lt;N&gt; create(final List&lt;N&gt; initial) {
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (initial == null) {</span>
+<span class="fc" id="L43">            throw new IllegalArgumentException(&quot;initial list must not be null&quot;);</span>
+        }
+<span class="fc bfc" id="L45" title="All 2 branches covered.">        if (initial.size() &gt;= StrategyThresholds.TREE_SEQUENCE_MIN_ITEMS) {</span>
+<span class="fc" id="L46">            return new TreapMovableSequence&lt;&gt;(initial);</span>
+        }
+<span class="fc" id="L48">        return new ArrayListMovableSequence&lt;&gt;(initial);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

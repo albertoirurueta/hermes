@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HookOverrides.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:hermes</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.hermes</a> &gt; <span class="el_source">HookOverrides.java</span></div><h1>HookOverrides.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2025 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.irurueta.hermes;
+
+import java.util.Arrays;
+
+/**
+ * Tells whether a subclass of a built-in detector replaces the hooks that resolve item identities.
+ * &lt;p&gt;
+ * Built-in detectors use their optimized engine unless a subclass overrides {@code notContains} or {@code indexOf}:
+ * only then the original hook-driven engine is needed to honor the overridden behavior. Subclasses that override
+ * nothing (anonymous subclasses, proxies) or only {@code hasContentChanged} keep the optimized engine.
+ */
+final class HookOverrides {
+
+    /**
+     * Name of the hook that tells whether an item is missing from a collection.
+     */
+    private static final String NOT_CONTAINS = &quot;notContains&quot;;
+
+    /**
+     * Name of the hook that finds the position of an item in a list.
+     */
+    private static final String INDEX_OF = &quot;indexOf&quot;;
+
+    /**
+     * Prevents instantiation.
+     */
+    private HookOverrides() {
+    }
+
+    /**
+     * Determines whether a detector type overrides any identity hook declared by a built-in detector.
+     *
+     * @param type    runtime type of the detector.
+     * @param builtIn built-in detector class the runtime type is, or extends from.
+     * @return true if any class between the runtime type (inclusive) and the built-in class (exclusive) declares
+     *         {@code notContains} or {@code indexOf}, false otherwise.
+     */
+    static boolean overridesIdentityHooks(final Class&lt;?&gt; type, final Class&lt;?&gt; builtIn) {
+<span class="fc" id="L55">        var current = type;</span>
+<span class="pc bpc" id="L56" title="1 of 4 branches missed.">        while (current != null &amp;&amp; current != builtIn) {</span>
+<span class="fc bfc" id="L57" title="All 2 branches covered.">            if (declaresIdentityHook(current)) {</span>
+<span class="fc" id="L58">                return true;</span>
+            }
+<span class="fc" id="L60">            current = current.getSuperclass();</span>
+        }
+<span class="fc" id="L62">        return false;</span>
+    }
+
+    /**
+     * Determines whether a class declares any identity hook.
+     *
+     * @param type class to inspect.
+     * @return true if the class declares {@code notContains} or {@code indexOf}, false otherwise.
+     */
+    private static boolean declaresIdentityHook(final Class&lt;?&gt; type) {
+<span class="fc" id="L72">        return Arrays.stream(type.getDeclaredMethods())</span>
+<span class="fc bfc" id="L73" title="All 4 branches covered.">                .anyMatch(method -&gt; NOT_CONTAINS.equals(method.getName()) || INDEX_OF.equals(method.getName()));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

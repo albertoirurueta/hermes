@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>IdentityMatching.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:hermes</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.hermes</a> &gt; <span class="el_source">IdentityMatching.java</span></div><h1>IdentityMatching.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2025 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.hermes;
+
+/**
+ * Result of matching the identities of the items of a new list against the items of an old list.
+ * &lt;p&gt;
+ * Let {@code n} be the number of old items and {@code m} the number of new items. Two items are identical when
+ * they represent the same logical entity (regardless of their content). Matching is always resolved to the
+ * &lt;b&gt;first&lt;/b&gt; identical item on the opposite side:
+ * &lt;ul&gt;
+ *     &lt;li&gt;{@code oldToNew[i]} is the first index {@code j} such that old item {@code i} is identical to new item
+ *     {@code j}, or {@code -1} if there is none (the old item has been removed).&lt;/li&gt;
+ *     &lt;li&gt;{@code newToOld[j]} is the first index {@code i} such that new item {@code j} is identical to old item
+ *     {@code i}, or {@code -1} if there is none (the new item has been inserted).&lt;/li&gt;
+ *     &lt;li&gt;{@code newFirst[j]}, only meaningful for inserted new items, is the first index {@code j'} such that new
+ *     item {@code j'} is identical to new item {@code j}. It is {@code j} itself when the item is the first
+ *     occurrence of its identity. It is optional and only available when the matcher was asked to resolve
+ *     duplicates among new items.&lt;/li&gt;
+ * &lt;/ul&gt;
+ * This class is a plain holder: it takes ownership of the provided arrays and does not copy them, so callers must
+ * not modify them afterwards.
+ */
+final class IdentityMatching {
+
+    /**
+     * Value used in the index arrays when there is no match.
+     */
+    private static final int NO_MATCH = -1;
+
+    /**
+     * For each old index, first identical new index or {@code -1}.
+     */
+    private final int[] oldToNew;
+
+    /**
+     * For each new index, first identical old index or {@code -1}.
+     */
+    private final int[] newToOld;
+
+    /**
+     * For each new index, first identical new index. Null when duplicates among new items were not resolved.
+     */
+    private final int[] newFirst;
+
+    /**
+     * Constructor.
+     *
+     * @param oldToNew for each old index, first identical new index or {@code -1}.
+     * @param newToOld for each new index, first identical old index or {@code -1}.
+     * @param newFirst for each new index, first identical new index; may be null when duplicates among new items
+     *                 have not been resolved.
+     * @throws IllegalArgumentException if {@code oldToNew} or {@code newToOld} is null.
+     */
+<span class="fc" id="L68">    IdentityMatching(final int[] oldToNew, final int[] newToOld, final int[] newFirst) {</span>
+<span class="fc bfc" id="L69" title="All 4 branches covered.">        if (oldToNew == null || newToOld == null) {</span>
+<span class="fc" id="L70">            throw new IllegalArgumentException(&quot;oldToNew and newToOld are required&quot;);</span>
+        }
+<span class="fc" id="L72">        this.oldToNew = oldToNew;</span>
+<span class="fc" id="L73">        this.newToOld = newToOld;</span>
+<span class="fc" id="L74">        this.newFirst = newFirst;</span>
+<span class="fc" id="L75">    }</span>
+
+    /**
+     * Gets the number of old items.
+     *
+     * @return number of old items.
+     */
+    int oldSize() {
+<span class="fc" id="L83">        return oldToNew.length;</span>
+    }
+
+    /**
+     * Gets the number of new items.
+     *
+     * @return number of new items.
+     */
+    int newSize() {
+<span class="fc" id="L92">        return newToOld.length;</span>
+    }
+
+    /**
+     * Indicates whether an old item has no identical new item, hence it has been removed.
+     *
+     * @param i index of the old item.
+     * @return true if the old item has been removed, false otherwise.
+     */
+    boolean isRemoved(final int i) {
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        return oldToNew[i] == NO_MATCH;</span>
+    }
+
+    /**
+     * Indicates whether a new item has no identical old item, hence it has been inserted.
+     *
+     * @param j index of the new item.
+     * @return true if the new item has been inserted, false otherwise.
+     */
+    boolean isInserted(final int j) {
+<span class="fc bfc" id="L112" title="All 2 branches covered.">        return newToOld[j] == NO_MATCH;</span>
+    }
+
+    /**
+     * Gets the first new index identical to an old item.
+     *
+     * @param i index of the old item.
+     * @return first identical new index, or {@code -1} if the old item has been removed.
+     */
+    int matchedNewIndex(final int i) {
+<span class="fc" id="L122">        return oldToNew[i];</span>
+    }
+
+    /**
+     * Gets the first old index identical to a new item.
+     *
+     * @param j index of the new item.
+     * @return first identical old index, or {@code -1} if the new item has been inserted.
+     */
+    int matchedOldIndex(final int j) {
+<span class="fc" id="L132">        return newToOld[j];</span>
+    }
+
+    /**
+     * Gets the first new index identical to a new item, which is the item itself when it is the first occurrence
+     * of its identity.
+     *
+     * @param j index of the new item.
+     * @return first new index identical to the new item.
+     * @throws IllegalStateException if duplicates among new items were not resolved.
+     */
+    int firstNewIndex(final int j) {
+<span class="fc bfc" id="L144" title="All 2 branches covered.">        if (newFirst == null) {</span>
+<span class="fc" id="L145">            throw new IllegalStateException(&quot;Duplicates among new items were not resolved&quot;);</span>
+        }
+<span class="fc" id="L147">        return newFirst[j];</span>
+    }
+
+    /**
+     * Indicates whether two or more old items are matched to the same new item.
+     * &lt;p&gt;
+     * When that happens, the identities of the items that survive (are not removed) are not unique. This is a free
+     * duplicate detection: it only needs one pass over the already computed matching, without any additional
+     * identity comparison.
+     *
+     * @return true if at least one new item is the match of several old items, false otherwise.
+     */
+    boolean hasDuplicateSurvivors() {
+<span class="fc" id="L160">        final var seen = new boolean[newToOld.length];</span>
+<span class="fc bfc" id="L161" title="All 2 branches covered.">        for (final var j : oldToNew) {</span>
+<span class="fc bfc" id="L162" title="All 2 branches covered.">            if (j != NO_MATCH) {</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">                if (seen[j]) {</span>
+<span class="fc" id="L164">                    return true;</span>
+                }
+<span class="fc" id="L166">                seen[j] = true;</span>
+            }
+        }
+<span class="fc" id="L169">        return false;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

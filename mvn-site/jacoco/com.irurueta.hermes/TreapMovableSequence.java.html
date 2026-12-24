@@ -1,0 +1,458 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TreapMovableSequence.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:hermes</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.hermes</a> &gt; <span class="el_source">TreapMovableSequence.java</span></div><h1>TreapMovableSequence.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2025 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.irurueta.hermes;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+
+/**
+ * {@link MovableSequence} backed by an implicit treap (randomized balanced binary tree ordered by position).
+ * &lt;p&gt;
+ * Algorithm: each tree node keeps its left and right children, its parent, a random priority and the size of its
+ * subtree. The in-order traversal is the sequence; the heap property on priorities (parents have priority greater
+ * than or equal to their children) keeps the tree balanced with high probability. An {@link IdentityHashMap} maps
+ * each item to its tree node, so a node is found by identity in O(1).
+ * &lt;ul&gt;
+ *     &lt;li&gt;Rank: the size of the left subtree plus, while climbing parents, the left size plus one each time the
+ *     current node is a right child. O(log N) expected.&lt;/li&gt;
+ *     &lt;li&gt;Insert at index: descend using subtree sizes to a free leaf position, fix sizes up to the root and
+ *     rotate the new node up while its priority exceeds its parent's. O(log N) expected.&lt;/li&gt;
+ *     &lt;li&gt;Remove: rotate the node down (always towards the child with higher priority) until it is a leaf, then
+ *     cut it and fix sizes up to the root. O(log N) expected.&lt;/li&gt;
+ *     &lt;li&gt;Build from an initial list: Cartesian-tree construction with a stack and a final size pass. O(N).&lt;/li&gt;
+ *     &lt;li&gt;{@link #toList()}: iterative in-order traversal. O(N).&lt;/li&gt;
+ * &lt;/ul&gt;
+ * Priorities come from a {@link Random} with a fixed seed, so behavior is deterministic and reproducible. Items
+ * must be distinct instances.
+ *
+ * @param &lt;N&gt; type of nodes.
+ */
+final class TreapMovableSequence&lt;N&gt; implements MovableSequence&lt;N&gt; {
+
+    /**
+     * Fixed seed used to generate priorities.
+     */
+    private static final long SEED = 0x6865726D6573L;
+
+    /**
+     * Generator of node priorities.
+     */
+<span class="fc" id="L59">    private final Random random = new Random(SEED);</span>
+
+    /**
+     * Tree nodes by item identity.
+     */
+<span class="fc" id="L64">    private final Map&lt;N, TreapNode&lt;N&gt;&gt; index = new IdentityHashMap&lt;&gt;();</span>
+
+    /**
+     * Root of the tree, or null when empty.
+     */
+    private TreapNode&lt;N&gt; root;
+
+    /**
+     * Constructor.
+     *
+     * @param initial initial items in order, built in linear time.
+     * @throws IllegalArgumentException if the list is null or contains the same instance twice.
+     */
+<span class="fc" id="L77">    TreapMovableSequence(final List&lt;N&gt; initial) {</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">        if (initial == null) {</span>
+<span class="fc" id="L79">            throw new IllegalArgumentException(&quot;initial list must not be null&quot;);</span>
+        }
+<span class="fc" id="L81">        final var treeNodes = new ArrayList&lt;TreapNode&lt;N&gt;&gt;(initial.size());</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">        for (final var item : initial) {</span>
+<span class="fc" id="L83">            final var treeNode = new TreapNode&lt;&gt;(item, random.nextInt());</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">            if (index.put(item, treeNode) != null) {</span>
+<span class="fc" id="L85">                throw new IllegalArgumentException(&quot;duplicate node instance&quot;);</span>
+            }
+<span class="fc" id="L87">            treeNodes.add(treeNode);</span>
+<span class="fc" id="L88">        }</span>
+<span class="fc" id="L89">        root = buildCartesianTree(treeNodes);</span>
+<span class="fc" id="L90">        updateSizesRecursively(root);</span>
+<span class="fc" id="L91">    }</span>
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public int size() {
+<span class="fc" id="L98">        return sizeOf(root);</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public int indexOf(final N node) {
+<span class="fc" id="L106">        final var treeNode = index.get(node);</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">        return treeNode == null ? -1 : rank(treeNode);</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void remove(final N node) {
+<span class="fc" id="L115">        final var treeNode = index.remove(node);</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">        if (treeNode == null) {</span>
+<span class="fc" id="L117">            throw new IllegalArgumentException(&quot;node is not in the sequence&quot;);</span>
+        }
+<span class="fc" id="L119">        rotateDownToLeaf(treeNode);</span>
+<span class="fc" id="L120">        detach(treeNode);</span>
+<span class="fc" id="L121">    }</span>
+
+    /**
+     * Inserts a node so that it ends up at the given position. Nodes at or after that position shift one position
+     * towards the end.
+     *
+     * @param node     node to be inserted.
+     * @param position zero-based position the node will occupy once inserted, between 0 and {@link #size()}.
+     * @throws IllegalArgumentException if the position is out of range or the node is already in the sequence.
+     */
+    @Override
+    public void insertAt(final N node, final int position) {
+<span class="fc bfc" id="L133" title="All 4 branches covered.">        if (position &lt; 0 || position &gt; size()) {</span>
+<span class="fc" id="L134">            throw new IllegalArgumentException(&quot;index out of range&quot;);</span>
+        }
+<span class="fc bfc" id="L136" title="All 2 branches covered.">        if (index.containsKey(node)) {</span>
+<span class="fc" id="L137">            throw new IllegalArgumentException(&quot;node is already in the sequence&quot;);</span>
+        }
+<span class="fc" id="L139">        final var treeNode = new TreapNode&lt;&gt;(node, random.nextInt());</span>
+<span class="fc" id="L140">        index.put(node, treeNode);</span>
+<span class="fc" id="L141">        attach(treeNode, position);</span>
+<span class="fc" id="L142">        rotateUpwards(treeNode);</span>
+<span class="fc" id="L143">    }</span>
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public List&lt;N&gt; toList() {
+<span class="fc" id="L150">        final var result = new ArrayList&lt;N&gt;(size());</span>
+<span class="fc" id="L151">        final var pending = new ArrayDeque&lt;TreapNode&lt;N&gt;&gt;();</span>
+<span class="fc" id="L152">        var current = root;</span>
+<span class="fc bfc" id="L153" title="All 4 branches covered.">        while (current != null || !pending.isEmpty()) {</span>
+<span class="fc bfc" id="L154" title="All 2 branches covered.">            while (current != null) {</span>
+<span class="fc" id="L155">                pending.push(current);</span>
+<span class="fc" id="L156">                current = current.left;</span>
+            }
+<span class="fc" id="L158">            final var next = pending.pop();</span>
+<span class="fc" id="L159">            result.add(next.item);</span>
+<span class="fc" id="L160">            current = next.right;</span>
+<span class="fc" id="L161">        }</span>
+<span class="fc" id="L162">        return result;</span>
+    }
+
+    /**
+     * Builds a valid treap from nodes already in sequence order using a stack, in linear time.
+     *
+     * @param treeNodes tree nodes in sequence order.
+     * @param &lt;N&gt;       type of nodes.
+     * @return root of the tree, or null if there are no nodes.
+     */
+    private static &lt;N&gt; TreapNode&lt;N&gt; buildCartesianTree(final List&lt;TreapNode&lt;N&gt;&gt; treeNodes) {
+<span class="fc" id="L173">        final var stack = new ArrayDeque&lt;TreapNode&lt;N&gt;&gt;();</span>
+<span class="fc bfc" id="L174" title="All 2 branches covered.">        for (final var treeNode : treeNodes) {</span>
+<span class="fc" id="L175">            final var last = popLowerPriorities(stack, treeNode.priority);</span>
+<span class="fc" id="L176">            treeNode.left = last;</span>
+<span class="fc bfc" id="L177" title="All 2 branches covered.">            if (last != null) {</span>
+<span class="fc" id="L178">                last.parent = treeNode;</span>
+            }
+<span class="fc bfc" id="L180" title="All 2 branches covered.">            if (!stack.isEmpty()) {</span>
+<span class="fc" id="L181">                stack.peek().right = treeNode;</span>
+<span class="fc" id="L182">                treeNode.parent = stack.peek();</span>
+            }
+<span class="fc" id="L184">            stack.push(treeNode);</span>
+<span class="fc" id="L185">        }</span>
+<span class="fc" id="L186">        return stack.peekLast();</span>
+    }
+
+    /**
+     * Pops from the stack every node whose priority is lower than the given one.
+     *
+     * @param stack    stack holding the right spine of the tree built so far.
+     * @param priority priority of the node about to be added.
+     * @param &lt;N&gt;      type of nodes.
+     * @return last popped node (the one that becomes the left child of the added node), or null if none was popped.
+     */
+    private static &lt;N&gt; TreapNode&lt;N&gt; popLowerPriorities(final Deque&lt;TreapNode&lt;N&gt;&gt; stack, final int priority) {
+<span class="fc bfc" id="L198" title="All 4 branches covered.">        if (stack.isEmpty() || stack.peek().priority &gt;= priority) {</span>
+<span class="fc" id="L199">            return null;</span>
+        }
+<span class="fc" id="L201">        var last = stack.pop();</span>
+<span class="fc bfc" id="L202" title="All 4 branches covered.">        while (!stack.isEmpty() &amp;&amp; stack.peek().priority &lt; priority) {</span>
+<span class="fc" id="L203">            last = stack.pop();</span>
+        }
+<span class="fc" id="L205">        return last;</span>
+    }
+
+    /**
+     * Computes the subtree sizes of a whole subtree, children first.
+     *
+     * @param treeNode root of the subtree; may be null.
+     * @param &lt;N&gt;      type of nodes.
+     */
+    private static &lt;N&gt; void updateSizesRecursively(final TreapNode&lt;N&gt; treeNode) {
+<span class="fc bfc" id="L215" title="All 2 branches covered.">        if (treeNode == null) {</span>
+<span class="fc" id="L216">            return;</span>
+        }
+<span class="fc" id="L218">        updateSizesRecursively(treeNode.left);</span>
+<span class="fc" id="L219">        updateSizesRecursively(treeNode.right);</span>
+<span class="fc" id="L220">        updateSize(treeNode);</span>
+<span class="fc" id="L221">    }</span>
+
+    /**
+     * Gets the subtree size of a possibly null node.
+     *
+     * @param treeNode tree node or null.
+     * @param &lt;N&gt;       type of nodes.
+     * @return subtree size, 0 for null.
+     */
+    private static &lt;N&gt; int sizeOf(final TreapNode&lt;N&gt; treeNode) {
+<span class="fc bfc" id="L231" title="All 2 branches covered.">        return treeNode == null ? 0 : treeNode.size;</span>
+    }
+
+    /**
+     * Recomputes the size of a node from its children.
+     *
+     * @param treeNode node to update.
+     * @param &lt;N&gt;      type of nodes.
+     */
+    private static &lt;N&gt; void updateSize(final TreapNode&lt;N&gt; treeNode) {
+<span class="fc" id="L241">        treeNode.size = sizeOf(treeNode.left) + sizeOf(treeNode.right) + 1;</span>
+<span class="fc" id="L242">    }</span>
+
+    /**
+     * Computes the zero-based position of a node by climbing its parents.
+     *
+     * @param treeNode node whose position is requested.
+     * @param &lt;N&gt;        type of nodes.
+     * @return position of the node in the sequence.
+     */
+    private static &lt;N&gt; int rank(final TreapNode&lt;N&gt; treeNode) {
+<span class="fc" id="L252">        var result = sizeOf(treeNode.left);</span>
+<span class="fc" id="L253">        var current = treeNode;</span>
+<span class="fc bfc" id="L254" title="All 2 branches covered.">        while (current.parent != null) {</span>
+<span class="fc bfc" id="L255" title="All 2 branches covered.">            if (current == current.parent.right) {</span>
+<span class="fc" id="L256">                result += sizeOf(current.parent.left) + 1;</span>
+            }
+<span class="fc" id="L258">            current = current.parent;</span>
+        }
+<span class="fc" id="L260">        return result;</span>
+    }
+
+    /**
+     * Rotates a node above its parent, keeping sizes and parent links consistent.
+     *
+     * @param treeNode node to be lifted; must have a parent.
+     */
+    private void rotateUp(final TreapNode&lt;N&gt; treeNode) {
+<span class="fc" id="L269">        final var parent = treeNode.parent;</span>
+<span class="fc" id="L270">        final var grandParent = parent.parent;</span>
+<span class="fc bfc" id="L271" title="All 2 branches covered.">        if (treeNode == parent.left) {</span>
+<span class="fc" id="L272">            parent.left = treeNode.right;</span>
+<span class="fc bfc" id="L273" title="All 2 branches covered.">            if (treeNode.right != null) {</span>
+<span class="fc" id="L274">                treeNode.right.parent = parent;</span>
+            }
+<span class="fc" id="L276">            treeNode.right = parent;</span>
+        } else {
+<span class="fc" id="L278">            parent.right = treeNode.left;</span>
+<span class="fc bfc" id="L279" title="All 2 branches covered.">            if (treeNode.left != null) {</span>
+<span class="fc" id="L280">                treeNode.left.parent = parent;</span>
+            }
+<span class="fc" id="L282">            treeNode.left = parent;</span>
+        }
+<span class="fc" id="L284">        parent.parent = treeNode;</span>
+<span class="fc" id="L285">        replaceChild(grandParent, parent, treeNode);</span>
+<span class="fc" id="L286">        updateSize(parent);</span>
+<span class="fc" id="L287">        updateSize(treeNode);</span>
+<span class="fc" id="L288">    }</span>
+
+    /**
+     * Makes a node take the place of an old child under a parent, or become the root.
+     *
+     * @param parent   parent whose child is replaced; null if the old child was the root.
+     * @param oldChild child being replaced.
+     * @param newChild replacement; may be null.
+     */
+    private void replaceChild(final TreapNode&lt;N&gt; parent, final TreapNode&lt;N&gt; oldChild, final TreapNode&lt;N&gt; newChild) {
+<span class="fc bfc" id="L298" title="All 2 branches covered.">        if (newChild != null) {</span>
+<span class="fc" id="L299">            newChild.parent = parent;</span>
+        }
+<span class="fc bfc" id="L301" title="All 2 branches covered.">        if (parent == null) {</span>
+<span class="fc" id="L302">            root = newChild;</span>
+<span class="fc bfc" id="L303" title="All 2 branches covered.">        } else if (parent.left == oldChild) {</span>
+<span class="fc" id="L304">            parent.left = newChild;</span>
+        } else {
+<span class="fc" id="L306">            parent.right = newChild;</span>
+        }
+<span class="fc" id="L308">    }</span>
+
+    /**
+     * Rotates a node down until it is a leaf, always lifting the child with higher priority.
+     *
+     * @param treeNode node to be sunk.
+     */
+    private void rotateDownToLeaf(final TreapNode&lt;N&gt; treeNode) {
+<span class="fc bfc" id="L316" title="All 4 branches covered.">        while (treeNode.left != null || treeNode.right != null) {</span>
+<span class="fc" id="L317">            rotateUp(higherPriorityChild(treeNode));</span>
+        }
+<span class="fc" id="L319">    }</span>
+
+    /**
+     * Gets the child with higher priority of a node with at least one child.
+     *
+     * @param treeNode node with at least one child.
+     * @param &lt;N&gt;        type of nodes.
+     * @return child with higher priority.
+     */
+    private static &lt;N&gt; TreapNode&lt;N&gt; higherPriorityChild(final TreapNode&lt;N&gt; treeNode) {
+<span class="fc bfc" id="L329" title="All 2 branches covered.">        if (treeNode.left == null) {</span>
+<span class="fc" id="L330">            return treeNode.right;</span>
+        }
+<span class="fc bfc" id="L332" title="All 2 branches covered.">        if (treeNode.right == null) {</span>
+<span class="fc" id="L333">            return treeNode.left;</span>
+        }
+<span class="fc bfc" id="L335" title="All 2 branches covered.">        return treeNode.left.priority &gt; treeNode.right.priority ? treeNode.left : treeNode.right;</span>
+    }
+
+    /**
+     * Cuts a leaf from the tree and fixes the sizes of its ancestors.
+     *
+     * @param leaf leaf node to cut.
+     */
+    private void detach(final TreapNode&lt;N&gt; leaf) {
+<span class="fc" id="L344">        final var parent = leaf.parent;</span>
+<span class="fc" id="L345">        replaceChild(parent, leaf, null);</span>
+<span class="fc" id="L346">        leaf.parent = null;</span>
+<span class="fc" id="L347">        updateSizesUpwards(parent);</span>
+<span class="fc" id="L348">    }</span>
+
+    /**
+     * Places a new leaf at the given position by descending with subtree sizes, and fixes ancestor sizes.
+     *
+     * @param treeNode new node with no links.
+     * @param position position the node will occupy.
+     */
+    private void attach(final TreapNode&lt;N&gt; treeNode, final int position) {
+<span class="fc bfc" id="L357" title="All 2 branches covered.">        if (root == null) {</span>
+<span class="fc" id="L358">            root = treeNode;</span>
+<span class="fc" id="L359">            return;</span>
+        }
+<span class="fc" id="L361">        var current = root;</span>
+<span class="fc" id="L362">        var remaining = position;</span>
+        while (true) {
+<span class="fc" id="L364">            final var leftSize = sizeOf(current.left);</span>
+<span class="fc bfc" id="L365" title="All 2 branches covered.">            if (remaining &lt;= leftSize) {</span>
+<span class="fc bfc" id="L366" title="All 2 branches covered.">                if (current.left == null) {</span>
+<span class="fc" id="L367">                    current.left = treeNode;</span>
+<span class="fc" id="L368">                    break;</span>
+                }
+<span class="fc" id="L370">                current = current.left;</span>
+            } else {
+<span class="fc" id="L372">                remaining -= leftSize + 1;</span>
+<span class="fc bfc" id="L373" title="All 2 branches covered.">                if (current.right == null) {</span>
+<span class="fc" id="L374">                    current.right = treeNode;</span>
+<span class="fc" id="L375">                    break;</span>
+                }
+<span class="fc" id="L377">                current = current.right;</span>
+            }
+<span class="fc" id="L379">        }</span>
+<span class="fc" id="L380">        treeNode.parent = current;</span>
+<span class="fc" id="L381">        updateSizesUpwards(current);</span>
+<span class="fc" id="L382">    }</span>
+
+    /**
+     * Recomputes sizes from a node up to the root.
+     *
+     * @param start first node to update; may be null.
+     * @param &lt;N&gt;   type of nodes.
+     */
+    private static &lt;N&gt; void updateSizesUpwards(final TreapNode&lt;N&gt; start) {
+<span class="fc" id="L391">        var current = start;</span>
+<span class="fc bfc" id="L392" title="All 2 branches covered.">        while (current != null) {</span>
+<span class="fc" id="L393">            updateSize(current);</span>
+<span class="fc" id="L394">            current = current.parent;</span>
+        }
+<span class="fc" id="L396">    }</span>
+
+    /**
+     * Rotates a node up while its priority is greater than its parent's, restoring the heap property.
+     *
+     * @param treeNode node to lift.
+     */
+    private void rotateUpwards(final TreapNode&lt;N&gt; treeNode) {
+<span class="fc bfc" id="L404" title="All 4 branches covered.">        while (treeNode.parent != null &amp;&amp; treeNode.priority &gt; treeNode.parent.priority) {</span>
+<span class="fc" id="L405">            rotateUp(treeNode);</span>
+        }
+<span class="fc" id="L407">    }</span>
+
+    /**
+     * Node of the treap.
+     *
+     * @param &lt;N&gt; type of the stored item.
+     */
+    private static final class TreapNode&lt;N&gt; {
+
+        /**
+         * Stored item.
+         */
+        private final N item;
+
+        /**
+         * Random heap priority.
+         */
+        private final int priority;
+
+        /**
+         * Left child.
+         */
+        private TreapNode&lt;N&gt; left;
+
+        /**
+         * Right child.
+         */
+        private TreapNode&lt;N&gt; right;
+
+        /**
+         * Parent node, null for the root.
+         */
+        private TreapNode&lt;N&gt; parent;
+
+        /**
+         * Number of nodes in this subtree, including this node.
+         */
+<span class="fc" id="L444">        private int size = 1;</span>
+
+        /**
+         * Constructor.
+         *
+         * @param item     stored item.
+         * @param priority heap priority.
+         */
+<span class="fc" id="L452">        private TreapNode(final N item, final int priority) {</span>
+<span class="fc" id="L453">            this.item = item;</span>
+<span class="fc" id="L454">            this.priority = priority;</span>
+<span class="fc" id="L455">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

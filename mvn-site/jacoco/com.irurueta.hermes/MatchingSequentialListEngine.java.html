@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MatchingSequentialListEngine.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:hermes</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.hermes</a> &gt; <span class="el_source">MatchingSequentialListEngine.java</span></div><h1>MatchingSequentialListEngine.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2025 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.irurueta.hermes;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BiPredicate;
+
+/**
+ * Optimized sequential list change detection engine driven by an {@link ItemMatcher}.
+ * Identities are matched once; removes and inserts come from a {@link SequentialMergePlan}, moves from a
+ * {@link SequentialMoveReplayer} and updates from the matching, returning exactly the same changes in the same
+ * order as the hook-driven engine. When surviving identities are duplicated, the whole run is delegated to a
+ * fallback engine (the hook-driven one).
+ *
+ * @param &lt;T&gt; type of items.
+ */
+final class MatchingSequentialListEngine&lt;T&gt; implements ListChangeEngine&lt;T&gt; {
+
+    /**
+     * Matcher resolving identities between old and new items.
+     */
+    private final ItemMatcher&lt;T&gt; matcher;
+
+    /**
+     * Determines whether the content of a new item differs from its matching old item.
+     */
+    private final BiPredicate&lt;T, T&gt; hasContentChanged;
+
+    /**
+     * Engine used when surviving identities are duplicated.
+     */
+    private final ListChangeEngine&lt;T&gt; fallback;
+
+    /**
+     * Constructor.
+     *
+     * @param matcher matcher resolving identities.
+     * @param hasContentChanged determines whether new item content differs from old item content.
+     * @param fallback engine used when surviving identities are duplicated.
+     * @throws IllegalArgumentException if any parameter is null.
+     */
+    MatchingSequentialListEngine(final ItemMatcher&lt;T&gt; matcher, final BiPredicate&lt;T, T&gt; hasContentChanged,
+<span class="fc" id="L57">                                 final ListChangeEngine&lt;T&gt; fallback) {</span>
+<span class="fc bfc" id="L58" title="All 6 branches covered.">        if (matcher == null || hasContentChanged == null || fallback == null) {</span>
+<span class="fc" id="L59">            throw new IllegalArgumentException(&quot;matcher, hasContentChanged and fallback are required&quot;);</span>
+        }
+<span class="fc" id="L61">        this.matcher = matcher;</span>
+<span class="fc" id="L62">        this.hasContentChanged = hasContentChanged;</span>
+<span class="fc" id="L63">        this.fallback = fallback;</span>
+<span class="fc" id="L64">    }</span>
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public List&lt;ListItemChange&gt; detect(final List&lt;T&gt; newItems, final List&lt;T&gt; oldItems) {
+<span class="fc" id="L71">        final var matching = matcher.match(newItems, oldItems, true);</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        if (matching.hasDuplicateSurvivors()) {</span>
+<span class="fc" id="L73">            return fallback.detect(newItems, oldItems);</span>
+        }
+<span class="fc" id="L75">        final var plan = new SequentialMergePlan&lt;&gt;(matching, newItems, oldItems);</span>
+<span class="fc" id="L76">        final var changes = new ArrayList&lt;ListItemChange&gt;();</span>
+<span class="fc" id="L77">        changes.addAll(plan.removes());</span>
+<span class="fc" id="L78">        changes.addAll(plan.inserts());</span>
+<span class="fc" id="L79">        changes.addAll(new SequentialMoveReplayer&lt;T&gt;().replay(plan.merged(), newItems));</span>
+<span class="fc" id="L80">        addUpdates(changes, newItems, oldItems, matching);</span>
+<span class="fc" id="L81">        return changes;</span>
+    }
+
+    /**
+     * Adds updated changes in new order. The matching item of an inserted item is its first identical new item.
+     *
+     * @param changes result list.
+     * @param newItems new items.
+     * @param oldItems old items.
+     * @param matching identity matching.
+     */
+    private void addUpdates(final List&lt;ListItemChange&gt; changes, final List&lt;T&gt; newItems, final List&lt;T&gt; oldItems,
+                            final IdentityMatching matching) {
+<span class="fc bfc" id="L94" title="All 2 branches covered.">        for (var j = 0; j &lt; newItems.size(); j++) {</span>
+<span class="fc" id="L95">            final var newItem = newItems.get(j);</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">            final var matchedItem = matching.isInserted(j)</span>
+<span class="fc" id="L97">                    ? newItems.get(matching.firstNewIndex(j))</span>
+<span class="fc" id="L98">                    : oldItems.get(matching.matchedOldIndex(j));</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">            if (hasContentChanged.test(newItem, matchedItem)) {</span>
+<span class="fc" id="L100">                changes.add(new UpdatedListItemChange&lt;&gt;(matchedItem, newItem, j));</span>
+            }
+        }
+<span class="fc" id="L103">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

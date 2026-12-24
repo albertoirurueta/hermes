@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ComparableSequentialListItemChangeDetector.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:hermes</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.hermes</a> &gt; <span class="el_source">ComparableSequentialListItemChangeDetector.java</span></div><h1>ComparableSequentialListItemChangeDetector.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2025 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.irurueta.hermes;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Function;
+
+/**
+ * Class to detect changes between two lists of comparable items.
+ * Notice that returned changes in this class indicate the positions of the items when each change is applied
+ * sequentially to the old list.
+ *
+ * @param &lt;T&gt; type of items (which must extend from {@link ComparableItem}).
+ */
+public class ComparableSequentialListItemChangeDetector&lt;T extends ComparableItem&lt;T&gt;&gt;
+        extends AbstractSequentialListItemChangeDetector&lt;T&gt; {
+
+    /**
+     * Matcher used by the optimized engine to resolve item identities.
+     */
+    private final ItemMatcher&lt;T&gt; matcher;
+
+    /**
+     * Fallback engine comparing identity keys, used when old items contain duplicate identities; null when no
+     * identity key extractor was given.
+     */
+    private final ListChangeEngine&lt;T&gt; keyFallback;
+
+    /**
+     * Constructor.
+     * Identities are resolved using {@link Object#equals(Object)} of items.
+     */
+<span class="fc" id="L48">    public ComparableSequentialListItemChangeDetector() {</span>
+<span class="fc" id="L49">        matcher = new PredicateItemMatcher&lt;&gt;(Objects::equals);</span>
+<span class="fc" id="L50">        keyFallback = null;</span>
+<span class="fc" id="L51">    }</span>
+
+    /**
+     * Constructor.
+     * Identities are resolved in linear time by hashing the key that the given function extracts from each item.
+     * Key equality must be consistent with {@link Object#equals(Object)} of items, and the function must not
+     * change the key of an item between calls. Null keys are valid and equal to other null keys.
+     *
+     * @param identityKey function extracting the identity key of an item.
+     * @throws IllegalArgumentException if identityKey is null.
+     */
+<span class="fc" id="L62">    public ComparableSequentialListItemChangeDetector(final Function&lt;? super T, ?&gt; identityKey) {</span>
+<span class="fc" id="L63">        matcher = new KeyItemMatcher&lt;&gt;(identityKey);</span>
+<span class="fc" id="L64">        final var keyHooks = new KeyHooks&lt;T&gt;(identityKey);</span>
+<span class="fc" id="L65">        keyFallback = new HookDrivenSequentialListEngine&lt;&gt;(this::hasContentChanged, keyHooks::notContains,</span>
+<span class="fc" id="L66">                keyHooks::indexOf);</span>
+<span class="fc" id="L67">    }</span>
+
+    /**
+     * Determines whether the content of an item has changed.
+     *
+     * @param newItem new item.
+     * @param oldItem old item.
+     * @return true if the content of the item has changed, false otherwise.
+     */
+    @Override
+    protected boolean hasContentChanged(final T newItem, final T oldItem) {
+<span class="fc bfc" id="L78" title="All 2 branches covered.">        return !newItem.equalContent(oldItem);</span>
+    }
+
+    /**
+     * Determines whether an item is not contained in a list.
+     *
+     * @param items list of items.
+     * @param item item to be checked.
+     * @return true if the item is not contained in the list, false otherwise.
+     */
+    @Override
+    protected boolean notContains(final List&lt;T&gt; items, final T item) {
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        return !items.contains(item);</span>
+    }
+
+    /**
+     * Determines the index of an item in a list.
+     *
+     * @param items list of items.
+     * @param item item to be checked.
+     * @return index of the item in the list, or -1 if the item is not contained in the list.
+     */
+    @Override
+    protected int indexOf(final List&lt;T&gt; items, final T item) {
+<span class="fc" id="L102">        return items.indexOf(item);</span>
+    }
+
+    /**
+     * Creates the engine that detects changes. The optimized engine is used unless a subclass overrides
+     * {@code notContains} or {@code indexOf}, in which case the engine driven by those hooks is kept.
+     *
+     * @return engine used to detect changes.
+     */
+    @Override
+    ListChangeEngine&lt;T&gt; createEngine() {
+<span class="pc bpc" id="L113" title="1 of 2 branches missed.">        if (HookOverrides.overridesIdentityHooks(getClass(), ComparableSequentialListItemChangeDetector.class)) {</span>
+<span class="nc" id="L114">            return super.createEngine();</span>
+        }
+<span class="fc" id="L116">        return new MatchingSequentialListEngine&lt;&gt;(matcher, this::hasContentChanged,</span>
+<span class="fc bfc" id="L117" title="All 2 branches covered.">                keyFallback != null ? keyFallback : super.createEngine());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

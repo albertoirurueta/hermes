@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ArrayListMovableSequence.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">com.irurueta:hermes</a> &gt; <a href="index.source.html" class="el_package">com.irurueta.hermes</a> &gt; <span class="el_source">ArrayListMovableSequence.java</span></div><h1>ArrayListMovableSequence.java</h1><pre class="source lang-java linenums">/*
+ * Copyright (C) 2025 Alberto Irurueta Carro (alberto@irurueta.com)
+ *
+ * Licensed under the Apache License, Version 2.0 (the &quot;License&quot;);
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *         http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.irurueta.hermes;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * {@link MovableSequence} backed by an {@link ArrayList}.
+ * &lt;p&gt;
+ * Lookup by identity is a linear scan and removal/insertion shift elements, so every operation is O(N). Its low
+ * constant factor makes it the best choice for small sequences.
+ *
+ * @param &lt;N&gt; type of nodes.
+ */
+final class ArrayListMovableSequence&lt;N&gt; implements MovableSequence&lt;N&gt; {
+
+    /**
+     * Message of the exception thrown when an index is out of range.
+     */
+    private static final String INDEX_OUT_OF_RANGE = &quot;index out of range&quot;;
+
+    /**
+     * Nodes in sequence order.
+     */
+    private final List&lt;N&gt; nodes;
+
+    /**
+     * Constructor.
+     *
+     * @param initial initial nodes in order; copied, so later changes to it are not reflected.
+     * @throws IllegalArgumentException if the list is null.
+     */
+<span class="fc" id="L48">    ArrayListMovableSequence(final List&lt;N&gt; initial) {</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (initial == null) {</span>
+<span class="fc" id="L50">            throw new IllegalArgumentException(&quot;initial list must not be null&quot;);</span>
+        }
+<span class="fc" id="L52">        nodes = new ArrayList&lt;&gt;(initial);</span>
+<span class="fc" id="L53">    }</span>
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public int size() {
+<span class="fc" id="L60">        return nodes.size();</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public int indexOf(final N node) {
+<span class="fc" id="L68">        final var count = nodes.size();</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        for (var i = 0; i &lt; count; i++) {</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">            if (nodes.get(i) == node) {</span>
+<span class="fc" id="L71">                return i;</span>
+            }
+        }
+<span class="fc" id="L74">        return -1;</span>
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void remove(final N node) {
+<span class="fc" id="L82">        final var index = indexOf(node);</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        if (index &lt; 0) {</span>
+<span class="fc" id="L84">            throw new IllegalArgumentException(&quot;node is not in the sequence&quot;);</span>
+        }
+<span class="fc" id="L86">        nodes.remove(index);</span>
+<span class="fc" id="L87">    }</span>
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void insertAt(final N node, final int index) {
+<span class="fc bfc" id="L94" title="All 4 branches covered.">        if (index &lt; 0 || index &gt; nodes.size()) {</span>
+<span class="fc" id="L95">            throw new IllegalArgumentException(INDEX_OUT_OF_RANGE);</span>
+        }
+<span class="fc bfc" id="L97" title="All 2 branches covered.">        if (indexOf(node) &gt;= 0) {</span>
+<span class="fc" id="L98">            throw new IllegalArgumentException(&quot;node is already in the sequence&quot;);</span>
+        }
+<span class="fc" id="L100">        nodes.add(index, node);</span>
+<span class="fc" id="L101">    }</span>
+
+    /**
+     * {@inheritDoc}
+     * The known position avoids scanning the list to locate the node.
+     */
+    @Override
+    public void move(final N node, final int fromIndex, final int toIndex) {
+<span class="pc bpc" id="L109" title="2 of 6 branches missed.">        if (fromIndex &lt; 0 || fromIndex &gt;= nodes.size() || nodes.get(fromIndex) != node) {</span>
+<span class="fc" id="L110">            throw new IllegalArgumentException(&quot;node is not at the given position&quot;);</span>
+        }
+<span class="pc bpc" id="L112" title="1 of 4 branches missed.">        if (toIndex &lt; 0 || toIndex &gt;= nodes.size()) {</span>
+<span class="fc" id="L113">            throw new IllegalArgumentException(INDEX_OUT_OF_RANGE);</span>
+        }
+<span class="fc" id="L115">        nodes.remove(fromIndex);</span>
+<span class="fc" id="L116">        nodes.add(toIndex, node);</span>
+<span class="fc" id="L117">    }</span>
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public List&lt;N&gt; toList() {
+<span class="fc" id="L124">        return new ArrayList&lt;&gt;(nodes);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>
