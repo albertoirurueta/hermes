@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The build of a release version now fails if it depends on SNAPSHOT versions (`maven-enforcer-plugin`) (#27).
+
 ## [1.4.1] - 2026-12-11
 
 ### Changed
